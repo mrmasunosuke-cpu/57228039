@@ -1040,15 +1040,15 @@
       }
       return boughtCount;
     }
-    function gainStones(baseAmt, trackSortie = true) {
+    function gainStones(baseAmt, trackSortie = true, currencyKey = "crystals") {
       if (!game) return 0;
       const bonus = (reincState.reincCount || 0) > 0 ? (reincState.spBonus || 0) : 0;
       if (baseAmt <= 0 && bonus <= 0) return 0;
       const raw = baseAmt + bonus;
       const mult = 1 + rLv("r_stone_boost") * 0.10;
       const finalAmt = Math.ceil(raw * mult);
-      game.crystals = (game.crystals || 0) + finalAmt;
-      if (trackSortie && typeof sortieLoot !== "undefined") sortieLoot.crystals = (sortieLoot.crystals || 0) + finalAmt;
+      game[currencyKey] = (game[currencyKey] || 0) + finalAmt;
+      if (trackSortie && typeof sortieLoot !== "undefined") sortieLoot[currencyKey] = (sortieLoot[currencyKey] || 0) + finalAmt;
       runAutoBuySkills();
       return finalAmt;
     }
@@ -2620,41 +2620,42 @@
       return true;
     }
     function handleFieldEnemyDefeated(en, killerName = "味方") {
-      if (!en) return;
+      if (!en || en._defeatHandled) return;
+      en._defeatHandled = true;
       recordEnemyDefeat(en.spriteKey);
-      if (vLv("v_triumph") > 0 && (en.tauntedByValeria || 0) > 0) {
-        const wisMult = 1 + pLv("wisdom_crys") * 0.2;
-        const tBonusMult = vLv("v_triumph") * 0.10;
-        let bonusAmt = 0;
-        let cName = "星晶";
-        if (game.stage >= 5) {
-          bonusAmt = Math.max(1, Math.round((4 + game.area * 2) * wisMult * tBonusMult));
-          game.crystals5 = (game.crystals5 || 0) + bonusAmt;
-          if (typeof sortieLoot !== "undefined") sortieLoot.crystals5 = (sortieLoot.crystals5 || 0) + bonusAmt;
-          cName = "魔界晶";
-        } else if (game.stage >= 4) {
-          bonusAmt = Math.max(1, Math.round((4 + game.area * 2) * wisMult * tBonusMult));
-          game.crystals4 = (game.crystals4 || 0) + bonusAmt;
-          if (typeof sortieLoot !== "undefined") sortieLoot.crystals4 = (sortieLoot.crystals4 || 0) + bonusAmt;
-          cName = "雷鳴晶";
-        } else if (game.stage >= 3) {
-          bonusAmt = Math.max(1, Math.round((4 + game.area * 2) * wisMult * tBonusMult));
-          game.crystals3 = (game.crystals3 || 0) + bonusAmt;
-          if (typeof sortieLoot !== "undefined") sortieLoot.crystals3 = (sortieLoot.crystals3 || 0) + bonusAmt;
-          cName = "蒼海晶";
-        } else if (game.stage >= 2) {
-          bonusAmt = Math.max(1, Math.round((4 + game.area * 2) * wisMult * tBonusMult));
-          game.crystals2 = (game.crystals2 || 0) + bonusAmt;
-          if (typeof sortieLoot !== "undefined") sortieLoot.crystals2 = (sortieLoot.crystals2 || 0) + bonusAmt;
-          cName = "紅蓮晶";
-        } else {
-          bonusAmt = Math.max(5, Math.round((25 + game.stage * 18) * wisMult * tBonusMult));
-          game.crystals += bonusAmt;
-          if (typeof sortieLoot !== "undefined") sortieLoot.crystals += bonusAmt;
-        }
-        const drop = grantRandomEquip(false, !!en.isBoss, false, vLv("v_triumph") * 0.01);
-        addGridLog(`🏆 聖盾の凱旋！挑発撃破で ${cName}+${bonusAmt}${drop ? ` & ${drop.name}獲得` : ""}！`);
+      const wisMult = 1 + pLv("wisdom_crys") * 0.2;
+      const isTauntTriumph = vLv("v_triumph") > 0 && (
+        (en.tauntedByValeria || 0) > 0 ||
+        (gridState && gridState.allyTank && game.valeria && !game.valeria.down && game.valeria.hp > 0 && manhattan(gridState.allyTank, en) <= getValeriaTauntRange())
+      );
+      const triumphMult = isTauntTriumph ? (1 + vLv("v_triumph") * 0.10) : 1.0;
+      const triumphTag = isTauntTriumph ? ` [🏆聖盾凱旋+${vLv("v_triumph") * 10}%]` : "";
+      let gainedAmt = 0;
+      let cName = "星晶";
+      if (game.stage >= 5) {
+        const base = Math.round((4 + game.area * 2) * (en.isBoss ? 3 : 1) * wisMult * calcStageCrystalsMult() * triumphMult);
+        gainedAmt = gainStones(base, true, "crystals5");
+        cName = "魔界晶";
+      } else if (game.stage >= 4) {
+        const base = Math.round((4 + game.area * 2) * (en.isBoss ? 3 : 1) * wisMult * calcStageCrystalsMult() * triumphMult);
+        gainedAmt = gainStones(base, true, "crystals4");
+        cName = "雷鳴晶";
+      } else if (game.stage >= 3) {
+        const base = Math.round((4 + game.area * 2) * (en.isBoss ? 3 : 1) * wisMult * calcStageCrystalsMult() * triumphMult);
+        gainedAmt = gainStones(base, true, "crystals3");
+        cName = "蒼海晶";
+      } else if (game.stage >= 2) {
+        const base = Math.round((4 + game.area * 2) * (en.isBoss ? 3 : 1) * wisMult * calcStageCrystalsMult() * triumphMult);
+        gainedAmt = gainStones(base, true, "crystals2");
+        cName = "紅蓮晶";
+      } else {
+        const base = Math.round((25 + game.stage * 18) * (1 + (game.area - 1) * 0.35) * (en.isBoss ? 2.5 : 1) * wisMult * triumphMult);
+        gainedAmt = gainStones(base, true, "crystals");
+        cName = "星晶";
       }
+      const drop = grantRandomEquip(false, !!en.isBoss, false, isTauntTriumph ? vLv("v_triumph") * 0.01 : 0);
+      const dropMsg = !drop ? "" : drop.discardedRing ? "（指輪は所持上限20個のため破棄）" : ` & 🎁 ${drop.name}獲得`;
+      addGridLog(`💎 ${killerName}が${en.name}を撃破！${cName}+${gainedAmt}${dropMsg}${triumphTag}`);
     }
 
     function addHistoryLog(msg) {
@@ -6562,24 +6563,16 @@
           addGridLog(`🧰 ${isRare ? "豪華な" : ""}宝箱を開封！装備「${eq.name}」を獲得！`);
         }
       } else if (game.stage >= 5) {
-        const crys5 = (isRare ? 12 : 6) + Math.floor(Math.random() * 6);
-        game.crystals5 = (game.crystals5 || 0) + crys5;
-        if (typeof sortieLoot !== "undefined") sortieLoot.crystals5 = (sortieLoot.crystals5 || 0) + crys5;
+        const crys5 = gainStones((isRare ? 12 : 6) + Math.floor(Math.random() * 6), true, "crystals5");
         addGridLog(`🧰 ${isRare ? "豪華な" : ""}宝箱を開封！魔界晶 +${crys5} を獲得！`);
       } else if (game.stage >= 4) {
-        const crys4 = (isRare ? 12 : 6) + Math.floor(Math.random() * 6);
-        game.crystals4 = (game.crystals4 || 0) + crys4;
-        if (typeof sortieLoot !== "undefined") sortieLoot.crystals4 = (sortieLoot.crystals4 || 0) + crys4;
+        const crys4 = gainStones((isRare ? 12 : 6) + Math.floor(Math.random() * 6), true, "crystals4");
         addGridLog(`🧰 ${isRare ? "豪華な" : ""}宝箱を開封！雷鳴晶 +${crys4} を獲得！`);
       } else if (game.stage >= 3) {
-        const crys3 = (isRare ? 12 : 6) + Math.floor(Math.random() * 6);
-        game.crystals3 = (game.crystals3 || 0) + crys3;
-        if (typeof sortieLoot !== "undefined") sortieLoot.crystals3 = (sortieLoot.crystals3 || 0) + crys3;
+        const crys3 = gainStones((isRare ? 12 : 6) + Math.floor(Math.random() * 6), true, "crystals3");
         addGridLog(`🧰 ${isRare ? "豪華な" : ""}宝箱を開封！蒼海晶 +${crys3} を獲得！`);
       } else if (game.stage >= 2) {
-        const crys2 = (isRare ? 12 : 6) + Math.floor(Math.random() * 6);
-        game.crystals2 = (game.crystals2 || 0) + crys2;
-        if (typeof sortieLoot !== "undefined") sortieLoot.crystals2 = (sortieLoot.crystals2 || 0) + crys2;
+        const crys2 = gainStones((isRare ? 12 : 6) + Math.floor(Math.random() * 6), true, "crystals2");
         addGridLog(`🧰 ${isRare ? "豪華な" : ""}宝箱を開封！紅蓮晶 +${crys2} を獲得！`);
       } else {
         const crysBase = (isRare ? 90 : 45) + game.stage * (isRare ? 35 : 25);
@@ -7038,7 +7031,7 @@
           const en = gridState.enemies.find((e) => e.hp > 0 && e.x === tx && e.y === ty);
           if (en) {
             if (en.reflectMagic) { if (reflectPlayerMagic(en, dmg)) return; }
-            else { const idmg = Math.max(1, Math.round(dmg * (en.magRes || 1.0))); en.frozen = 1; en.hp = Math.max(0, en.hp - idmg); if (en.hp === 0) recordEnemyDefeat(en.spriteKey); spawnFieldDamagePopup(en.x, en.y, idmg); addGridLog(`❄️ ${en.name} に ${idmg} ダメージ＆凍結！`); }
+            else { const idmg = Math.max(1, Math.round(dmg * (en.magRes || 1.0))); en.frozen = 1; en.hp = Math.max(0, en.hp - idmg); spawnFieldDamagePopup(en.x, en.y, idmg); addGridLog(`❄️ ${en.name} に ${idmg} ダメージ＆凍結！`); if (en.hp === 0) handleFieldEnemyDefeated(en, "詠唱士の氷結魔法"); }
           }
         }
       } else if (elem === "fire") {
@@ -7054,8 +7047,9 @@
               addGridLog(`🔥❄️ (${nx + 1},${ny + 1})の氷が溶けた！`);
               const sunk = gridState.enemies.find((e) => e.hp > 0 && e.x === nx && e.y === ny);
               if (sunk) {
-                const sDmg = sunk.hp; sunk.hp = 0; recordEnemyDefeat(sunk.spriteKey); spawnFieldDamagePopup(sunk.x, sunk.y, sDmg);
+                const sDmg = sunk.hp; sunk.hp = 0; spawnFieldDamagePopup(sunk.x, sunk.y, sDmg);
                 addGridLog(`🌊 ${sunk.name} は水に沈んで撃破された！！`);
+                handleFieldEnemyDefeated(sunk, "水没");
                 playBattleSfx("crit");
               }
             } else {
@@ -7071,10 +7065,11 @@
                   if (reflectPlayerMagic(en, dmg)) return;
                 } else {
                   const fDmg = Math.max(1, Math.round(dmg * (en.magRes || 1.0) * (en.fireImmune ? 0.2 : 1.0)));
-                  en.hp = Math.max(0, en.hp - fDmg); if (en.hp === 0) recordEnemyDefeat(en.spriteKey);
+                  en.hp = Math.max(0, en.hp - fDmg);
                   spawnFieldDamagePopup(en.x, en.y, fDmg);
                   hitCount += 1;
                   addGridLog(`🔥 ${en.name} に ${fDmg} ダメージ！${en.fireImmune ? "（炎耐性で大幅軽減）" : ""}`);
+                  if (en.hp === 0) handleFieldEnemyDefeated(en, "詠唱士の火魔法");
                 }
               }
               const stF = getEffectiveStats();
@@ -7111,7 +7106,7 @@
             spawnFieldDamagePopup(en.x, en.y, 0);
             addGridLog(`💧 ${en.name} には水魔法が効かない！（無効）`);
           } else {
-            const wd = Math.max(1, Math.round(dmg * 0.7 * (en.magRes || 1.0))); en.wet = true; en.hp = Math.max(0, en.hp - wd); if (en.hp === 0) recordEnemyDefeat(en.spriteKey); spawnFieldDamagePopup(en.x, en.y, wd); addGridLog(`💧 ${en.name} を濡らした！`);
+            const wd = Math.max(1, Math.round(dmg * 0.7 * (en.magRes || 1.0))); en.wet = true; en.hp = Math.max(0, en.hp - wd); spawnFieldDamagePopup(en.x, en.y, wd); addGridLog(`💧 ${en.name} を濡らした！`); if (en.hp === 0) handleFieldEnemyDefeated(en, "詠唱士の水魔法");
           }
         }
       } else if (elem === "thunder") {
@@ -7122,8 +7117,9 @@
           } else {
             const tWeak = en.thunderWeak ? 1.9 : 1.0;
             const tdmg = Math.max(1, Math.round(dmg * (en.wet ? 1.5 : 1.1) * (en.magRes || 1.0) * tWeak));
-            en.hp = Math.max(0, en.hp - tdmg); if (en.hp === 0) recordEnemyDefeat(en.spriteKey); gridState.fieldFx.push({ type: "thunder_fx", x: en.x * TILE_PX + TILE_PX / 2, y: en.y * TILE_PX + TILE_PX / 2, size: 70, life: 28, maxLife: 28 }); spawnFieldDamagePopup(en.x, en.y, tdmg);
+            en.hp = Math.max(0, en.hp - tdmg); gridState.fieldFx.push({ type: "thunder_fx", x: en.x * TILE_PX + TILE_PX / 2, y: en.y * TILE_PX + TILE_PX / 2, size: 70, life: 28, maxLife: 28 }); spawnFieldDamagePopup(en.x, en.y, tdmg);
             addGridLog(`⚡ ${en.name} に ${tdmg} ダメージ！${en.thunderWeak ? "（雷弱点！）" : ""}`);
+            if (en.hp === 0) handleFieldEnemyDefeated(en, "詠唱士の雷魔法");
           }
         }
       } else if (elem === "wind") {
@@ -7431,9 +7427,10 @@
               spawnFieldDamagePopup(gridState.heroine.x, gridState.heroine.y, refDmg);
               addGridLog(`🛡️ ${target.name} の完全物理反射！クラリスに ${refDmg} ダメージが跳ね返った！`);
             } else {
-              target.hp = Math.max(0, target.hp - rdmg); if (target.hp === 0) recordEnemyDefeat(target.spriteKey);
+              target.hp = Math.max(0, target.hp - rdmg);
               spawnFieldDamagePopup(target.x, target.y, rdmg);
               addGridLog(`✨ クラリスの遠距離魔斬！${target.name} に ${rdmg} ダメージ！`);
+              if (target.hp === 0) handleFieldEnemyDefeated(target, "クラリスの遠距離魔斬");
             }
             playBattleSfx("crit");
             renderGrid();
@@ -7751,7 +7748,7 @@
                         spawnFieldSparks(tx, ty, "#22d3ee", 20);
                         addGridLog(`❄️ 絶対零度の鎖！${hEn.name} が凍結した！`);
                       }
-                      if (hEn.hp === 0) recordEnemyDefeat(hEn.spriteKey);
+                      if (hEn.hp === 0) handleFieldEnemyDefeated(hEn, "セレスティア");
                       if (elemPick.elem === "fire") {
                         gridState.fieldFx.push({ type: "fire_burst", x: tx, y: ty, size: 68, life: 28, maxLife: 28 });
                       } else if (elemPick.elem === "ice") {
@@ -7806,7 +7803,7 @@
                         const cBossM = cEn.isBoss ? (0.03 * (1 + cLv("c_boss_pierce") * 0.04 + cLv("c_abyss_overload") * 0.05)) : 1.0;
                         const cDmg = Math.max(1, Math.round(st.cAtk * 0.65 * buffMult * cBossM * (cEn.magRes || 1.0)));
                         cEn.hp = Math.max(0, cEn.hp - cDmg);
-                        if (cEn.hp === 0) recordEnemyDefeat(cEn.spriteKey);
+                        if (cEn.hp === 0) handleFieldEnemyDefeated(cEn, "セレスティアの紫電連鎖");
                         const cx = cEn.x * TILE_PX + TILE_PX / 2, cy = cEn.y * TILE_PX + TILE_PX / 2;
                         gridState.fieldFx.push({ type: "ring", x: cx, y: cy, color: "#facc15", maxR: 40, life: 18, maxLife: 18 });
                         spawnFieldSparks(cx, cy, "#facc15", 24);
@@ -8619,29 +8616,21 @@
         game.sp += gainedSp;
         let rewardHtml = "";
         if (game.stage >= 5) {
-          const crys5 = Math.round((8 + game.area * 5) * wisMult);
-          game.crystals5 = (game.crystals5 || 0) + crys5;
-          const bStones = gainStones(0);
-          if (typeof sortieLoot !== "undefined") { sortieLoot.crystals5 = (sortieLoot.crystals5 || 0) + crys5; sortieLoot.sp += gainedSp; }
-          rewardHtml = `<p class="text-purple-300 font-bold">魔界晶 +${crys5}${bStones > 0 ? ` / 星晶 +${bStones}` : ""} / SP +${gainedSp} / AP +1</p>`;
+          const crys5 = gainStones(Math.round((8 + game.area * 5) * wisMult), true, "crystals5");
+          if (typeof sortieLoot !== "undefined") { sortieLoot.sp += gainedSp; }
+          rewardHtml = `<p class="text-purple-300 font-bold">魔界晶 +${crys5} / SP +${gainedSp} / AP +1</p>`;
         } else if (game.stage >= 4) {
-          const crys4 = Math.round((8 + game.area * 5) * wisMult);
-          game.crystals4 = (game.crystals4 || 0) + crys4;
-          const bStones = gainStones(0);
-          if (typeof sortieLoot !== "undefined") { sortieLoot.crystals4 = (sortieLoot.crystals4 || 0) + crys4; sortieLoot.sp += gainedSp; }
-          rewardHtml = `<p class="text-yellow-300 font-bold">雷鳴晶 +${crys4}${bStones > 0 ? ` / 星晶 +${bStones}` : ""} / SP +${gainedSp} / AP +1</p>`;
+          const crys4 = gainStones(Math.round((8 + game.area * 5) * wisMult), true, "crystals4");
+          if (typeof sortieLoot !== "undefined") { sortieLoot.sp += gainedSp; }
+          rewardHtml = `<p class="text-yellow-300 font-bold">雷鳴晶 +${crys4} / SP +${gainedSp} / AP +1</p>`;
         } else if (game.stage >= 3) {
-          const crys3 = Math.round((8 + game.area * 5) * wisMult);
-          game.crystals3 = (game.crystals3 || 0) + crys3;
-          const bStones = gainStones(0);
-          if (typeof sortieLoot !== "undefined") { sortieLoot.crystals3 = (sortieLoot.crystals3 || 0) + crys3; sortieLoot.sp += gainedSp; }
-          rewardHtml = `<p class="text-cyan-300 font-bold">蒼海晶 +${crys3}${bStones > 0 ? ` / 星晶 +${bStones}` : ""} / SP +${gainedSp} / AP +1</p>`;
+          const crys3 = gainStones(Math.round((8 + game.area * 5) * wisMult), true, "crystals3");
+          if (typeof sortieLoot !== "undefined") { sortieLoot.sp += gainedSp; }
+          rewardHtml = `<p class="text-cyan-300 font-bold">蒼海晶 +${crys3} / SP +${gainedSp} / AP +1</p>`;
         } else if (game.stage >= 2) {
-          const crys2 = Math.round((8 + game.area * 5) * wisMult);
-          game.crystals2 = (game.crystals2 || 0) + crys2;
-          const bStones = gainStones(0);
-          if (typeof sortieLoot !== "undefined") { sortieLoot.crystals2 = (sortieLoot.crystals2 || 0) + crys2; sortieLoot.sp += gainedSp; }
-          rewardHtml = `<p class="text-rose-300 font-bold">紅蓮晶 +${crys2}${bStones > 0 ? ` / 星晶 +${bStones}` : ""} / SP +${gainedSp} / AP +1</p>`;
+          const crys2 = gainStones(Math.round((8 + game.area * 5) * wisMult), true, "crystals2");
+          if (typeof sortieLoot !== "undefined") { sortieLoot.sp += gainedSp; }
+          rewardHtml = `<p class="text-rose-300 font-bold">紅蓮晶 +${crys2} / SP +${gainedSp} / AP +1</p>`;
         } else {
           const crysBase = Math.round((40 + game.stage * 25 + game.area * 28) * (1 + pLv("wisdom_crys") * 0.2));
           const crys = gainStones(crysBase);
@@ -10084,26 +10073,17 @@
           const triumphTag = isTauntTriumph ? ` [🏆聖盾凱旋+${vLv("v_triumph") * 10}%]` : "";
           let crysMsg = "";
           if (game.stage >= 5) {
-            const crys5 = Math.round((4 + game.area * 2) * (en.isBoss ? 3 : 1) * wisMult * triumphMult);
-            game.crystals5 = (game.crystals5 || 0) + crys5;
-            if (typeof sortieLoot !== "undefined") sortieLoot.crystals5 = (sortieLoot.crystals5 || 0) + crys5;
+            const crys5 = gainStones(Math.round((4 + game.area * 2) * (en.isBoss ? 3 : 1) * wisMult * calcStageCrystalsMult() * triumphMult), true, "crystals5");
             crysMsg = `<p>魔界晶 +${crys5} 獲得！${triumphTag}</p>`;
           } else if (game.stage >= 4) {
-            const crys4 = Math.round((4 + game.area * 2) * (en.isBoss ? 3 : 1) * wisMult * triumphMult);
-            game.crystals4 = (game.crystals4 || 0) + crys4;
-            if (typeof sortieLoot !== "undefined") sortieLoot.crystals4 = (sortieLoot.crystals4 || 0) + crys4;
+            const crys4 = gainStones(Math.round((4 + game.area * 2) * (en.isBoss ? 3 : 1) * wisMult * calcStageCrystalsMult() * triumphMult), true, "crystals4");
             crysMsg = `<p>雷鳴晶 +${crys4} 獲得！${triumphTag}</p>`;
           } else if (game.stage >= 3) {
-            const crys3 = Math.round((4 + game.area * 2) * (en.isBoss ? 3 : 1) * wisMult * triumphMult);
-            game.crystals3 = (game.crystals3 || 0) + crys3;
-            if (typeof sortieLoot !== "undefined") sortieLoot.crystals3 = (sortieLoot.crystals3 || 0) + crys3;
+            const crys3 = gainStones(Math.round((4 + game.area * 2) * (en.isBoss ? 3 : 1) * wisMult * calcStageCrystalsMult() * triumphMult), true, "crystals3");
             crysMsg = `<p>蒼海晶 +${crys3} 獲得！${triumphTag}</p>`;
           } else if (game.stage >= 2) {
-            const crys2 = Math.round((4 + game.area * 2) * (en.isBoss ? 3 : 1) * wisMult * calcStageCrystalsMult() * triumphMult);
-            game.crystals2 = (game.crystals2 || 0) + crys2;
-            if (typeof sortieLoot !== "undefined") sortieLoot.crystals2 = (sortieLoot.crystals2 || 0) + crys2;
-            const bStones = gainStones(0);
-            crysMsg = `<p>紅蓮晶 +${crys2}${bStones > 0 ? ` / 星晶 +${bStones}` : ""} 獲得！${triumphTag}</p>`;
+            const crys2 = gainStones(Math.round((4 + game.area * 2) * (en.isBoss ? 3 : 1) * wisMult * calcStageCrystalsMult() * triumphMult), true, "crystals2");
+            crysMsg = `<p>紅蓮晶 +${crys2} 獲得！${triumphTag}</p>`;
           } else {
             const crysBase = Math.round((25 + game.stage * 18) * (1 + (game.area - 1) * 0.35) * (en.isBoss ? 2.5 : 1) * wisMult * triumphMult);
             const crys = gainStones(crysBase);
