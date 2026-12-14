@@ -171,6 +171,15 @@
             <div id="campValeriaStats" class="hidden text-[11px] text-indigo-200 tabular-nums">ヴァレリア: HP 720 / ATK 88 / DEF 32 / SPD 10</div>
             <div id="campScarletStats" class="hidden text-[11px] text-orange-200 tabular-nums">スカーレット: HP 460 / ATK 140 / SPD 38 / 移動 5</div>
             <div id="campWeaponLabel" class="text-[11px] text-amber-300 truncate">武器: なし</div>
+            <div id="campReincGaugeWrap" class="pt-1 space-y-0.5">
+              <div class="flex items-center justify-between text-[10px]">
+                <span class="text-fuchsia-300 font-bold">✨ 転生ゲージ <span id="campReincCountBadge" class="text-amber-300">(0回)</span></span>
+                <span id="campReincGaugeText" class="text-slate-300 tabular-nums">SP 0 / 100 (未到達)</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden border border-fuchsia-500/30">
+                <div id="campReincGaugeBar" class="h-full bg-gradient-to-r from-fuchsia-500 via-amber-400 to-yellow-300 transition-all" style="width:0%"></div>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -238,6 +247,7 @@
         <button type="button" id="tabSkillsSBtn" data-camptab="skills_s" class="hidden camp-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">スカーレットスキル</button>
         <button type="button" data-camptab="equip" class="camp-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">装備・指輪・合成</button>
         <button type="button" data-camptab="bestiary" class="camp-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">📖 モンスター図鑑</button>
+        <button type="button" id="tabReincBtn" data-camptab="reinc" class="camp-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-fuchsia-900/70 text-fuchsia-200 border border-fuchsia-400/50 hover:bg-fuchsia-800">✨ 転生・天界 (<span id="tabReincPtsBadge">0</span>pt)</button>
         <div class="ml-auto flex items-center gap-2">
           <button type="button" id="openDeathReplayBtn" class="px-3 py-2 rounded-xl text-xs font-bold bg-rose-950/85 hover:bg-rose-900 text-rose-200 border border-rose-500/50">🎬 敗北リプレイ</button>
           <button type="button" id="openHistoryLogBtn" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40">📜 過去ログ(100件)</button>
@@ -536,6 +546,45 @@
         </div>
         <div id="bestiaryGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </div>
+
+      <!-- Tab 6: Reincarnation / Ascension (転生・天界システム) -->
+      <div id="campReincPanel" class="hidden glass-panel rounded-2xl p-5 space-y-5 border border-fuchsia-500/40">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center bg-slate-950/75 rounded-2xl p-4 border border-fuchsia-500/30">
+          <div class="lg:col-span-8 space-y-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="font-extrabold text-base sm:text-lg text-fuchsia-200">✨ 転生（輪廻の儀）</h3>
+              <span id="reincCountChip" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-fuchsia-900/80 text-fuchsia-200 border border-fuchsia-400/40">転生回数: 0回</span>
+              <span id="reincPtsChip" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-900/80 text-amber-200 border border-amber-400/40">所持転生P: 0 pt</span>
+              <span id="reincSpBonusChip" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-900/80 text-sky-200 border border-sky-400/40">転生石ボーナス: +0</span>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              SPを消費して最初からやり直す代わりに、<strong class="text-amber-300">転生ポイント</strong>と<strong class="text-sky-300">獲得石の固定加算(+転生時SP)</strong>を永続獲得します。
+              必要SPは初回100SPから転生のたびに倍々（100→200→400…）になり、1回の転生でSPを2倍貯めるごとに獲得ポイントが+1されます（例: 初回100SP→+1pt、800SP→+4pt）。
+            </p>
+            <div class="space-y-1 pt-1">
+              <div class="flex items-center justify-between text-xs">
+                <span id="reincPanelGaugeLabel" class="font-bold text-fuchsia-300">転生ゲージ</span>
+                <span id="reincPanelGaugeVal" class="text-slate-200 tabular-nums">0 / 100 SP</span>
+              </div>
+              <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden border border-fuchsia-500/40">
+                <div id="reincPanelGaugeBar" class="h-full bg-gradient-to-r from-fuchsia-500 via-amber-400 to-yellow-300 transition-all" style="width:0%"></div>
+              </div>
+            </div>
+          </div>
+          <div class="lg:col-span-4 flex flex-col gap-2">
+            <button id="doReincarnateBtn" type="button" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-fuchsia-600 to-amber-500 hover:from-fuchsia-500 hover:to-amber-400 text-white font-black text-sm shadow-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed">
+              ✨ 転生を実行する
+            </button>
+            <button id="toggleAutoBuyCampBtn" type="button" class="hidden w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/40 text-xs font-bold transition-colors">
+              🤖 自動スキル購入: ON
+            </button>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <h4 class="font-bold text-sm text-amber-300">🌟 天界スキル（転生ポイントで永続強化）</h4>
+          <div id="reincSkillsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+        </div>
+      </div>
     </section>
 
     <!-- ==================== SCREEN: TACTICAL GRID ==================== -->
@@ -563,6 +612,9 @@
           </button>
           <button id="autoOptionsBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-semibold" title="自動行動オプション">
             ⚙ 自動設定
+          </button>
+          <button id="autoBuySkillsGridBtn" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-emerald-900/70 hover:bg-emerald-800 text-emerald-200 border border-emerald-500/40 font-bold text-xs" title="転生スキル：自動スキル購入">
+            🤖 自動購入: ON
           </button>
           <button id="endGridTurnBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition-colors">
             ターン終了
@@ -864,6 +916,142 @@
 
   <script>
     const SAVE_KEY = "chanter_and_girl_v2";
+    const REINC_SAVE_KEY = "chanter_girl_reinc_v1";
+    let reincState = {
+      reincCount: 0,
+      reincPts: 0,
+      totalReincPts: 0,
+      spBonus: 0,
+      autoBuyEnabled: true,
+      skills: {}
+    };
+    function loadReincState() {
+      try {
+        const raw = localStorage.getItem(REINC_SAVE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && typeof p === "object") {
+            reincState.reincCount = Number(p.reincCount) || 0;
+            reincState.reincPts = Number(p.reincPts) || 0;
+            reincState.totalReincPts = Number(p.totalReincPts) || 0;
+            reincState.spBonus = Number(p.spBonus) || 0;
+            reincState.autoBuyEnabled = p.autoBuyEnabled !== false;
+            reincState.skills = (p.skills && typeof p.skills === "object") ? p.skills : {};
+          }
+        }
+      } catch {}
+    }
+    function saveReincState() {
+      try { localStorage.setItem(REINC_SAVE_KEY, JSON.stringify(reincState)); } catch {}
+    }
+    loadReincState();
+
+    function rLv(id) { return (reincState && reincState.skills && reincState.skills[id]) || 0; }
+    function getOwnedGirlX2Count() {
+      return ["r_x2_clarice", "r_x2_celestia", "r_x2_valeria", "r_x2_scarlet"].filter((id) => rLv(id) > 0).length;
+    }
+    function getGirlX2Cost() { return Math.pow(2, getOwnedGirlX2Count()); }
+
+    const REINC_SKILLS = [
+      { id: "r_stone_boost", name: "天界の星晶錬成", icon: "💎", maxLv: 20, cost: (lv) => 1 + lv, desc: (lv) => `獲得石（星晶）+${lv * 10}%（転生SP加算後にも乗算・小数点以下切り上げ）` },
+      { id: "r_auto_buy", name: "自動詠唱・自動強化", icon: "🤖", maxLv: 1, cost: () => 2, desc: () => `獲得した石で一番安いスキルから自動購入（フィールド中も即座に適用・ON/OFF切替可）` },
+      { id: "r_x2_clarice", name: "星界覚醒・クラリス×2", icon: "🌹", maxLv: 1, cost: () => getGirlX2Cost(), desc: () => `クラリスの全能力（スキル強化後のHP/ATK/DEF/SPD）を永続2倍（取得ごとに必要P倍増）` },
+      { id: "r_x2_celestia", name: "星界覚醒・セレスティア×2", icon: "🌙", maxLv: 1, cost: () => getGirlX2Cost(), desc: () => `セレスティアの全能力（スキル強化後のHP/ATK/DEF/SPD）を永続2倍（取得ごとに必要P倍増）` },
+      { id: "r_x2_valeria", name: "星界覚醒・ヴァレリア×2", icon: "🛡️", maxLv: 1, cost: () => getGirlX2Cost(), desc: () => `ヴァレリアの全能力（スキル強化後のHP/ATK/DEF/SPD）を永続2倍（取得ごとに必要P倍増）` },
+      { id: "r_x2_scarlet", name: "星界覚醒・スカーレット×2", icon: "🥊", maxLv: 1, cost: () => getGirlX2Cost(), desc: () => `スカーレットの全能力（スキル強化後のHP/ATK/DEF/SPD）を永続2倍（取得ごとに必要P倍増）` },
+      { id: "r_crystal_alchemy", name: "星界結晶の加護", icon: "🔮", maxLv: 5, cost: (lv) => 2 + lv * 2, desc: (lv) => `紅蓮/蒼海/雷鳴/魔界晶の獲得量+${lv * 25}%＆装備ドロップ率+${lv * 5}%` },
+      { id: "r_starter_pack", name: "天界の初期軍資金", icon: "👑", maxLv: 3, cost: (lv) => [2, 5, 10][lv] || 10, desc: (lv) => `転生直後から初期SP(+${lv===1?30:lv===2?100:lv>=3?300:0})＆初期星晶(+${lv * 100})付与、Lv2以上でS1から自動周回解放` },
+      { id: "r_keep_equip", name: "魂の武具継承", icon: "⚔️", maxLv: 1, cost: () => 6, desc: () => `転生しても所持武器・防具・指輪をすべて引き継ぐ` },
+      { id: "r_heavenly_bond", name: "輪廻の絆", icon: "💞", maxLv: 5, cost: (lv) => 1 + lv * 2, desc: (lv) => `絆経験値獲得量+${lv * 50}%＆転生後の初期絆EXP+${lv * 50}` }
+    ];
+
+    function getReincMinSp() {
+      return 100 * Math.pow(2, reincState.reincCount || 0);
+    }
+    function getReincEarnablePts(sp = (game ? game.sp : 0)) {
+      const minSp = getReincMinSp();
+      if ((sp || 0) < minSp) return 0;
+      return 1 + Math.floor(Math.log2(sp / minSp));
+    }
+    function getReincGaugeInfo(sp = (game ? game.sp : 0)) {
+      const minSp = getReincMinSp();
+      const pts = getReincEarnablePts(sp);
+      if (pts <= 0) {
+        return { minSp, pts: 0, prevTierSp: 0, nextTierSp: minSp, pct: Math.min(100, Math.max(0, (sp / minSp) * 100)) };
+      }
+      const prevTierSp = minSp * Math.pow(2, pts - 1);
+      const nextTierSp = minSp * Math.pow(2, pts);
+      const pct = Math.min(100, Math.max(0, ((sp - prevTierSp) / Math.max(1, nextTierSp - prevTierSp)) * 100));
+      return { minSp, pts, prevTierSp, nextTierSp, pct };
+    }
+    function calcStageCrystalsMult() {
+      return 1 + rLv("r_crystal_alchemy") * 0.25;
+    }
+    function runAutoBuySkills() {
+      if (!game || rLv("r_auto_buy") <= 0 || !reincState.autoBuyEnabled) return 0;
+      const skipIds = new Set(["h_swimsuit", "c_swimsuit", "v_swimsuit", "s_alt_outfit"]);
+      let boughtCount = 0;
+      let lastBoughtName = "";
+      for (let iter = 0; iter < 150; iter++) {
+        const pools = [
+          { list: PROTAGONIST_SKILLS, map: game.pSkills, bondLv: getBondLv() },
+          { list: HEROINE_SKILLS, map: game.hSkills, bondLv: getBondLv() }
+        ];
+        if (pLv("unlock_ally") > 0) pools.push({ list: CELESTIA_SKILLS, map: game.cSkills, bondLv: getCelestiaBondLv() });
+        if (pLv("unlock_tank") > 0) pools.push({ list: VALERIA_SKILLS, map: game.vSkills, bondLv: getValeriaBondLv() });
+        if (isScarletUnlocked()) pools.push({ list: SCARLET_SKILLS, map: game.sSkills, bondLv: getScarletBondLv() });
+
+        const candidates = [];
+        for (const pool of pools) {
+          for (const sk of pool.list) {
+            if (skipIds.has(sk.id)) continue;
+            const lv = pool.map[sk.id] || 0;
+            if (lv >= sk.maxLv) continue;
+            if (sk.minStage && (game.maxStageUnlocked || 1) < sk.minStage) continue;
+            if (sk.minBond && pool.bondLv < sk.minBond) continue;
+            if (!sk.req.every((r) => (pool.map[r] || 0) > 0)) continue;
+            const info = getSkillCostInfo(sk, lv);
+            if ((game[info.currencyKey] || 0) >= info.cost) {
+              candidates.push({ sk, map: pool.map, lv, info });
+            }
+          }
+        }
+        if (candidates.length === 0) break;
+        candidates.sort((a, b) => {
+          if (a.info.cost !== b.info.cost) return a.info.cost - b.info.cost;
+          return (a.info.currencyKey === "crystals" ? 0 : 1) - (b.info.currencyKey === "crystals" ? 0 : 1);
+        });
+        const best = candidates[0];
+        game[best.info.currencyKey] -= best.info.cost;
+        best.map[best.sk.id] = best.lv + 1;
+        boughtCount++;
+        lastBoughtName = best.sk.name;
+      }
+      if (boughtCount > 0) {
+        const msg = boughtCount === 1
+          ? `🤖 自動強化:「${lastBoughtName}」を自動習得！`
+          : `🤖 自動強化:「${lastBoughtName}」ほか計${boughtCount}件のスキルを自動習得！`;
+        if (gridState && document.getElementById("gridScreen") && !document.getElementById("gridScreen").classList.contains("hidden")) {
+          addGridLog(msg);
+        }
+        if (combatState && document.getElementById("combatScreen") && !document.getElementById("combatScreen").classList.contains("hidden")) {
+          combatState.logs.unshift(msg);
+        }
+      }
+      return boughtCount;
+    }
+    function gainStones(baseAmt, trackSortie = true) {
+      if (!game) return 0;
+      const bonus = (reincState.reincCount || 0) > 0 ? (reincState.spBonus || 0) : 0;
+      if (baseAmt <= 0 && bonus <= 0) return 0;
+      const raw = baseAmt + bonus;
+      const mult = 1 + rLv("r_stone_boost") * 0.10;
+      const finalAmt = Math.ceil(raw * mult);
+      game.crystals = (game.crystals || 0) + finalAmt;
+      if (trackSortie && typeof sortieLoot !== "undefined") sortieLoot.crystals = (sortieLoot.crystals || 0) + finalAmt;
+      runAutoBuySkills();
+      return finalAmt;
+    }
     let GRID_COLS = 32;
     let GRID_ROWS = 24;
     let TILE_PX = 25;
@@ -1907,7 +2095,8 @@
       { id: "s_sonic_boost", cat: "combat", name: "音速突破", maxLv: 65, baseCost: 1, req: ["s_gale_step"], desc: (lv) => `スカーレットSPD +${lv * 45}（さらにSPD +${lv * 6}% / 回避 +${(lv * 1.2).toFixed(1)}%）` },
       { id: "s_spd_to_atk", cat: "combat", name: "音速変換・剛拳", maxLv: 30, baseCost: 2, req: ["s_sonic_boost"], desc: (lv) => `スカーレットの現在SPDの ${lv * 8}% を基礎ATKに上乗せ` },
       { id: "s_mach_rush", cat: "combat", name: "マッハ連撃", maxLv: 4, baseCost: 3, req: ["s_sonic_boost"], desc: (lv) => `1回の行動で ${1 + lv}連続攻撃を繰り出す` },
-      { id: "s_crit_dmg", cat: "combat", name: "裂空会心撃", maxLv: 20, baseCost: 2, req: ["s_mach_rush"], desc: (lv) => `会心ダメージ倍率 +${lv * 12}%（現在 ${(165 + lv * 12)}%）` },
+      { id: "s_crit_dmg", cat: "combat", name: "裂空会心撃", maxLv: 30, baseCost: 2, req: ["s_mach_rush"], desc: (lv) => `会心ダメージ倍率 +${lv * 25}%（現在 ${(250 + lv * 25)}%）` },
+      { id: "s_crit_overkill", cat: "combat", name: "紅蓮会心・絶", maxLv: 20, baseCost: 3, req: ["s_crit_dmg"], minStage: 4, desc: (lv) => `会心ダメージ倍率さらに +${lv * 40}% / 会心率 +${(lv * 1.5).toFixed(1)}%` },
       { id: "s_vital", cat: "combat", name: "闘気の肉体", maxLv: 60, baseCost: 1, req: [], desc: (lv) => `HP+${lv * 35}% / ATK+${lv * 18} / DEF+${lv * 22}` },
       { id: "s_blood_rush", cat: "combat", name: "闘志吸収", maxLv: 15, baseCost: 2, req: ["s_vital"], desc: (lv) => `攻撃命中時に最大HPの ${lv}%（敵撃破時は ${lv * 3}%）を自己回復` },
       { id: "s_counter_brawl", cat: "combat", name: "見切り反撃", maxLv: 10, baseCost: 2, req: ["s_vital"], desc: (lv) => `回避+${lv * 2}%＆敵攻撃を回避時 ${Math.min(80, 25 + lv * 5)}% の確率で鉄拳カウンター（ATK85%）` },
@@ -2706,7 +2895,7 @@
 
       const vAegisMult = 1 + vLv("v_aegis") * 0.30;
       const vBondMult = 1 + (getValeriaBondLv() - 1) * 0.08;
-      const vMaxHp = Math.round(val.maxHp * (1 + vLv("v_vital") * 0.40) * vAegisMult * vBondMult);
+      let vMaxHp = Math.round(val.maxHp * (1 + vLv("v_vital") * 0.40) * vAegisMult * vBondMult);
       const vMaxMp = Math.round((val.maxMp || 60) + vRingMp);
       let vDef = Math.round((val.def + vLv("v_vital") * 65 + vLv("v_fortress") * 95 + (vWDef + vArmorDef) * 4.5 + vRingDef * 2.5 + pIronWallFlat + Math.round(vMaxHp * 0.04)) * (1 + vLv("v_fortress") * 0.70) * vAegisMult * vBondMult * pDefAuraMult);
       const vAtkMult = 1 + (getValeriaBondLv() - 1) * 0.05 + vLv("v_aegis") * 0.12 + pLv("inspire") * 0.06;
@@ -2719,7 +2908,7 @@
         vAtk = Math.round(vAtk * 2);
         vDef = Math.floor(vDef * 0.5);
       }
-      const vSpd = Math.round((val.spd + vLv("v_swift") * 8 + (vTags.has("spd5") ? 5 : 0)) * (1 + vLv("v_swift") * 0.02) * (1 + pLv("inspire") * 0.04));
+      let vSpd = Math.round((val.spd + vLv("v_swift") * 8 + (vTags.has("spd5") ? 5 : 0)) * (1 + vLv("v_swift") * 0.02) * (1 + pLv("inspire") * 0.04));
       const vCrit = Math.min(95, (val.crit || 8) + vLv("v_bash"));
       const vMove = 3 + vLv("v_move") + (vTags.has("move1") ? 1 : 0);
 
@@ -2743,7 +2932,7 @@
       const sGodMult = 1 + sLv("s_godspeed") * 0.28;
       const sOverMult = 1 + sLv("s_crimson_overdrive") * 0.25;
       const sBondMult = 1 + (getScarletBondLv() - 1) * 0.08;
-      const sMaxHp = Math.round(sca.maxHp * (1 + sLv("s_vital") * 0.35) * sOverMult * sBondMult);
+      let sMaxHp = Math.round(sca.maxHp * (1 + sLv("s_vital") * 0.35) * sOverMult * sBondMult);
       const sMaxMp = Math.round((sca.maxMp || 40) + sRingMp);
       let sDef = Math.round((sca.def + sLv("s_vital") * 22 + sArmorDef * 2.5 + sRingDef * 1.5 + pIronWallFlat) * sOverMult * sBondMult * pDefAuraMult);
       let sSpd = Math.round((sca.spd + sLv("s_gale_step") * 18 + sLv("s_sonic_boost") * 45 + (sTags.has("spd5") ? 18 : 0)) * (1 + sLv("s_gale_step") * 0.03 + sLv("s_sonic_boost") * 0.06 + sLv("s_godspeed") * 0.12) * sOverMult * (1 + pLv("inspire") * 0.06) * sBondMult);
@@ -2759,9 +2948,13 @@
         sSpd = Math.round(sSpd * 1.3);
         sDef = Math.floor(sDef * 0.5);
       }
-      const sCrit = Math.min(95, (sca.crit || 22) + sLv("s_godspeed") * 1.5);
+      const sCrit = Math.min(95, (sca.crit || 22) + sLv("s_godspeed") * 1.5 + sLv("s_crit_overkill") * 1.5);
       const sMove = 5 + sLv("s_move") + (sLv("s_crimson_overdrive") > 0 ? 1 : 0) + (sTags.has("move1") ? 1 : 0);
 
+      if (rLv("r_x2_clarice") > 0) { hMaxHp *= 2; hAtk *= 2; hDef *= 2; hSpd *= 2; }
+      if (rLv("r_x2_celestia") > 0) { cMaxHp *= 2; cAtk *= 2; cDef *= 2; cSpd *= 2; }
+      if (rLv("r_x2_valeria") > 0) { vMaxHp *= 2; vAtk *= 2; vDef *= 2; vSpd *= 2; }
+      if (rLv("r_x2_scarlet") > 0) { sMaxHp *= 2; sAtk *= 2; sDef *= 2; sSpd *= 2; }
       const fireRes = hLv("h_fire_res") > 0 || tags.has("fire_res") || cTags.has("fire_res") || vTags.has("fire_res") || sTags.has("fire_res");
       const magicMult = (1 + pLv("base_chant") * 0.25) * pTrans * (tags.has("magic25") ? 1.25 : 1.0);
 
@@ -2863,6 +3056,8 @@
       if (ssPanel) ssPanel.classList.toggle("hidden", tab !== "skills_s");
       document.getElementById("campEquipPanel").classList.toggle("hidden", tab !== "equip");
       document.getElementById("campBestiaryPanel").classList.toggle("hidden", tab !== "bestiary");
+      const reincPanel = document.getElementById("campReincPanel");
+      if (reincPanel) reincPanel.classList.toggle("hidden", tab !== "reinc");
       document.querySelectorAll(".camp-tab-btn").forEach((b) => {
         const active = b.dataset.camptab === tab;
         b.className = active
@@ -2915,7 +3110,7 @@
       c_fire_spark: "🔥", c_fire_burst: "💥", c_ice_lance: "💧", c_ice_freeze: "🧊", c_thunder_chain: "🌩️", c_thunder_god: "⚡", c_mp_pool: "🔮", c_magic_pow: "🌑", c_chant_spd: "⚡", c_multi_cast: "🌠", c_aoe_magic: "🌋", c_abyss_overload: "✴️",
       c_boss_pierce: "🔱", c_berserk_amp: "😈", c_mp_share: "💞", c_aoe_hunt: "☄️", c_range_plus: "🎯", c_arcana_double: "🌠", c_swimsuit: "🩱",
       v_vital: "🛡️", v_swift: "💨", v_magic_ward: "🔮", v_taunt_range: "📣", v_cover: "🪽", v_guard: "🏰", v_fortress: "🔰", v_last_stand: "🧱", v_triumph: "🏆", v_terrain_ward: "🌿", v_thorns: "⚔️", v_regen: "💚", v_bash: "💥", v_aegis: "👑", v_move: "🥾", v_heal_aura: "✨", v_taunt_aoe: "⚜️", v_swimsuit: "🩱",
-      s_gale_step: "⚡", s_sonic_boost: "💨", s_spd_to_atk: "👊", s_mach_rush: "🌪️", s_crit_dmg: "💥",
+      s_gale_step: "⚡", s_sonic_boost: "💨", s_spd_to_atk: "👊", s_mach_rush: "🌪️", s_crit_dmg: "💥", s_crit_overkill: "💢",
       s_vital: "❤️", s_blood_rush: "🩸", s_counter_brawl: "✴️", s_pile_bunker: "🔩", s_boss_breaker: "🐉",
       s_kill_chain: "🔥", s_godspeed: "👑", s_crimson_overdrive: "🌟", s_move: "🥾",
       s_evade_master: "🌫️", s_first_strike: "⚔️", s_solo_fury: "🦁", s_alt_outfit: "💃"
@@ -3459,6 +3654,7 @@
       if (scaUnlocked) renderSkillTree(SCARLET_SKILLS, game.sSkills, "skillTreeNodesS", "orange", "skillProgressS");
       renderEquipSection();
       renderBestiarySection();
+      renderReincPanel();
     }
 
     const ENEMY_LORE_DB = [
@@ -6277,7 +6473,7 @@
     }
 
     function grantRandomEquip(guaranteed = false, forceRare = false, isChest = false, bonusDrop = 0) {
-      const dropChance = guaranteed ? 1.0 : Math.min(0.98, (forceRare ? 0.78 : 0.45) + bonusDrop);
+      const dropChance = guaranteed ? 1.0 : Math.min(0.98, (forceRare ? 0.78 : 0.45) + bonusDrop + rLv("r_crystal_alchemy") * 0.05);
       if (Math.random() >= dropChance) return null;
       const luckyBonus = pLv("lucky_drop") * 0.02 + bonusDrop;
       const rarity = (forceRare || Math.random() < (0.32 + luckyBonus)) ? "Rare" : "Common";
@@ -6386,9 +6582,8 @@
         if (typeof sortieLoot !== "undefined") sortieLoot.crystals2 = (sortieLoot.crystals2 || 0) + crys2;
         addGridLog(`🧰 ${isRare ? "豪華な" : ""}宝箱を開封！紅蓮晶 +${crys2} を獲得！`);
       } else {
-        const crys = (isRare ? 90 : 45) + game.stage * (isRare ? 35 : 25);
-        game.crystals += crys;
-        if (typeof sortieLoot !== "undefined") sortieLoot.crystals += crys;
+        const crysBase = (isRare ? 90 : 45) + game.stage * (isRare ? 35 : 25);
+        const crys = gainStones(crysBase);
         addGridLog(`🧰 ${isRare ? "豪華な" : ""}宝箱を開封！星晶 +${crys} を獲得！`);
       }
       playBattleSfx("victory");
@@ -7859,7 +8054,7 @@
                   handleFieldEnemyDefeated(adjEnS, "スカーレット");
                 } else {
                   const isCritS = Math.random() * 100 < st.sCrit;
-                  const sCritMult = 1.65 + sLv("s_crit_dmg") * 0.12;
+                  const sCritMult = 2.50 + sLv("s_crit_dmg") * 0.25 + sLv("s_crit_overkill") * 0.40;
                   const sBossM = adjEnS.isBoss ? (1 + sLv("s_boss_breaker") * 0.18) : 1.0;
                   const sPileMult = adjEnS.isBoss ? (3.5 + sLv("s_boss_breaker") * 0.15) : 3.5;
                   const sDmg = Math.max(1, Math.round(st.sAtk * (isPile ? sPileMult : 1.0) * physRes * buffM * chainM * sBossM * (isCritS ? sCritMult : 1.0)));
@@ -8419,34 +8614,38 @@
         game.clearedAreas[`${game.stage}-${game.area}`] = true;
         game.ap = (game.ap || 0) + 1;
 
-        const wisMult = 1 + pLv("wisdom_crys") * 0.2;
+        const wisMult = (1 + pLv("wisdom_crys") * 0.2) * calcStageCrystalsMult();
         const gainedSp = game.stage >= 2 ? (game.area === 5 ? 3 : 2) : (game.area === 5 ? 2 : 1);
         game.sp += gainedSp;
         let rewardHtml = "";
         if (game.stage >= 5) {
           const crys5 = Math.round((8 + game.area * 5) * wisMult);
           game.crystals5 = (game.crystals5 || 0) + crys5;
+          const bStones = gainStones(0);
           if (typeof sortieLoot !== "undefined") { sortieLoot.crystals5 = (sortieLoot.crystals5 || 0) + crys5; sortieLoot.sp += gainedSp; }
-          rewardHtml = `<p class="text-purple-300 font-bold">魔界晶 +${crys5} / SP +${gainedSp} / AP +1</p>`;
+          rewardHtml = `<p class="text-purple-300 font-bold">魔界晶 +${crys5}${bStones > 0 ? ` / 星晶 +${bStones}` : ""} / SP +${gainedSp} / AP +1</p>`;
         } else if (game.stage >= 4) {
           const crys4 = Math.round((8 + game.area * 5) * wisMult);
           game.crystals4 = (game.crystals4 || 0) + crys4;
+          const bStones = gainStones(0);
           if (typeof sortieLoot !== "undefined") { sortieLoot.crystals4 = (sortieLoot.crystals4 || 0) + crys4; sortieLoot.sp += gainedSp; }
-          rewardHtml = `<p class="text-yellow-300 font-bold">雷鳴晶 +${crys4} / SP +${gainedSp} / AP +1</p>`;
+          rewardHtml = `<p class="text-yellow-300 font-bold">雷鳴晶 +${crys4}${bStones > 0 ? ` / 星晶 +${bStones}` : ""} / SP +${gainedSp} / AP +1</p>`;
         } else if (game.stage >= 3) {
           const crys3 = Math.round((8 + game.area * 5) * wisMult);
           game.crystals3 = (game.crystals3 || 0) + crys3;
+          const bStones = gainStones(0);
           if (typeof sortieLoot !== "undefined") { sortieLoot.crystals3 = (sortieLoot.crystals3 || 0) + crys3; sortieLoot.sp += gainedSp; }
-          rewardHtml = `<p class="text-cyan-300 font-bold">蒼海晶 +${crys3} / SP +${gainedSp} / AP +1</p>`;
+          rewardHtml = `<p class="text-cyan-300 font-bold">蒼海晶 +${crys3}${bStones > 0 ? ` / 星晶 +${bStones}` : ""} / SP +${gainedSp} / AP +1</p>`;
         } else if (game.stage >= 2) {
           const crys2 = Math.round((8 + game.area * 5) * wisMult);
           game.crystals2 = (game.crystals2 || 0) + crys2;
+          const bStones = gainStones(0);
           if (typeof sortieLoot !== "undefined") { sortieLoot.crystals2 = (sortieLoot.crystals2 || 0) + crys2; sortieLoot.sp += gainedSp; }
-          rewardHtml = `<p class="text-rose-300 font-bold">紅蓮晶 +${crys2} / SP +${gainedSp} / AP +1</p>`;
+          rewardHtml = `<p class="text-rose-300 font-bold">紅蓮晶 +${crys2}${bStones > 0 ? ` / 星晶 +${bStones}` : ""} / SP +${gainedSp} / AP +1</p>`;
         } else {
-          const crys = Math.round((40 + game.stage * 25 + game.area * 28) * wisMult);
-          game.crystals += crys;
-          if (typeof sortieLoot !== "undefined") { sortieLoot.crystals += crys; sortieLoot.sp += gainedSp; }
+          const crysBase = Math.round((40 + game.stage * 25 + game.area * 28) * (1 + pLv("wisdom_crys") * 0.2));
+          const crys = gainStones(crysBase);
+          if (typeof sortieLoot !== "undefined") { sortieLoot.sp += gainedSp; }
           rewardHtml = `<p class="text-amber-300 font-bold">星晶 +${crys} / SP +${gainedSp} / AP +1</p>`;
         }
         const curArea = game.area;
@@ -9459,7 +9658,7 @@
                       playBattleSfx("crit");
                     } else {
                       const isCrit = Math.random() * 100 < st.sCrit;
-                      const sCritMultB = 1.65 + sLv("s_crit_dmg") * 0.12;
+                      const sCritMultB = 2.50 + sLv("s_crit_dmg") * 0.25 + sLv("s_crit_overkill") * 0.40;
                       const bossMultS = tEn.isBoss ? (0.35 * (1 + sLv("s_boss_breaker") * 0.18)) : 1.0;
                       const pileMultS = tEn.isBoss ? (3.5 + sLv("s_boss_breaker") * 0.15) : 3.5;
                       const dmg = Math.max(1, Math.round(st.sAtk * (isPile ? pileMultS : 1.0) * soloMultS * bossMultS * physRes * chainBonus * (1 + combatState.atkBuff) * (1 + combatState.defDebuff) * (isCrit ? sCritMultB : 1.0)));
@@ -9900,14 +10099,14 @@
             if (typeof sortieLoot !== "undefined") sortieLoot.crystals3 = (sortieLoot.crystals3 || 0) + crys3;
             crysMsg = `<p>蒼海晶 +${crys3} 獲得！${triumphTag}</p>`;
           } else if (game.stage >= 2) {
-            const crys2 = Math.round((4 + game.area * 2) * (en.isBoss ? 3 : 1) * wisMult * triumphMult);
+            const crys2 = Math.round((4 + game.area * 2) * (en.isBoss ? 3 : 1) * wisMult * calcStageCrystalsMult() * triumphMult);
             game.crystals2 = (game.crystals2 || 0) + crys2;
             if (typeof sortieLoot !== "undefined") sortieLoot.crystals2 = (sortieLoot.crystals2 || 0) + crys2;
-            crysMsg = `<p>紅蓮晶 +${crys2} 獲得！${triumphTag}</p>`;
+            const bStones = gainStones(0);
+            crysMsg = `<p>紅蓮晶 +${crys2}${bStones > 0 ? ` / 星晶 +${bStones}` : ""} 獲得！${triumphTag}</p>`;
           } else {
-            const crys = Math.round((25 + game.stage * 18) * (1 + (game.area - 1) * 0.35) * (en.isBoss ? 2.5 : 1) * wisMult * triumphMult);
-            game.crystals += crys;
-            if (typeof sortieLoot !== "undefined") sortieLoot.crystals += crys;
+            const crysBase = Math.round((25 + game.stage * 18) * (1 + (game.area - 1) * 0.35) * (en.isBoss ? 2.5 : 1) * wisMult * triumphMult);
+            const crys = gainStones(crysBase);
             crysMsg = `<p>星晶 +${crys} 獲得！${triumphTag}</p>`;
           }
           const drop = grantRandomEquip(false, !!en.isBoss, false, isTauntTriumph ? vLv("v_triumph") * 0.01 : 0);
@@ -10436,7 +10635,7 @@
     function canUseAuto() {
       if (!game) return false;
       const key = `${game.stage}-${game.area}`;
-      return !!((game.clearedAreas && game.clearedAreas[key]) || (gridState && gridState.debugAutoUnlocked));
+      return !!((game.clearedAreas && game.clearedAreas[key]) || (gridState && gridState.debugAutoUnlocked) || rLv("r_starter_pack") >= 2);
     }
     function getAutoCostInfo() {
       const isDebug = !!(gridState && gridState.debugAutoUnlocked);
@@ -11382,7 +11581,7 @@
           } else if (isSca) {
             if (game.scarlet) game.scarlet.bondExp = (game.scarlet.bondExp || 0) + c.bond;
           } else {
-            game.bondExp += c.bond;
+            game.bondExp += Math.round(c.bond * (1 + rLv("r_heavenly_bond") * 0.5));
           }
           game.sp += c.sp || 0;
           if (c.berserkAdd) game.berserkBonus += c.berserkAdd;
@@ -11497,10 +11696,16 @@
     });
 
     document.getElementById("autoBestEquipBtn").addEventListener("click", () => {
-      const targetGirl = (activeEquipGirl === "celestia" && pLv("unlock_ally") > 0) ? "celestia" : (activeEquipGirl === "valeria" && pLv("unlock_tank") > 0) ? "valeria" : "clarice";
+      const targetGirl = (activeEquipGirl === "celestia" && pLv("unlock_ally") > 0)
+        ? "celestia"
+        : (activeEquipGirl === "valeria" && pLv("unlock_tank") > 0)
+        ? "valeria"
+        : (activeEquipGirl === "scarlet" && isScarletUnlocked())
+        ? "scarlet"
+        : "clarice";
       const curEq = getGirlEquipState(targetGirl);
-      const otherEqs = ["clarice", "celestia", "valeria"].filter((k) => k !== targetGirl).map((k) => getGirlEquipState(k));
-      const girlName = targetGirl === "celestia" ? "セレスティア" : targetGirl === "valeria" ? "ヴァレリア" : "クラリス";
+      const otherEqs = ["clarice", "celestia", "valeria", "scarlet"].filter((k) => k !== targetGirl).map((k) => getGirlEquipState(k));
+      const girlName = targetGirl === "celestia" ? "セレスティア" : targetGirl === "valeria" ? "ヴァレリア" : targetGirl === "scarlet" ? "スカーレット" : "クラリス";
       const myWeapons = game.weapons.filter((w) => getWeaponOwnerType(w) === targetGirl);
       if (myWeapons.length > 0) {
         const bestW = myWeapons.slice().sort((a, b) => getEquipPowerScore(b) - getEquipPowerScore(a))[0];
@@ -11822,6 +12027,162 @@
     if (game) document.getElementById("continueBtn").classList.remove("hidden");
     initEmbeddedBgm();
     showScreen("title");
+
+    function renderReincPanel() {
+      if (!game) return;
+      const gInfo = getReincGaugeInfo(game.sp || 0);
+      const countBadge = document.getElementById("campReincCountBadge");
+      const gaugeText = document.getElementById("campReincGaugeText");
+      const gaugeBar = document.getElementById("campReincGaugeBar");
+      const tabBadge = document.getElementById("tabReincPtsBadge");
+      if (countBadge) countBadge.textContent = `(${reincState.reincCount || 0}回)`;
+      if (tabBadge) tabBadge.textContent = String(reincState.reincPts || 0);
+      if (gaugeText) {
+        gaugeText.textContent = gInfo.pts > 0
+          ? `SP ${game.sp} → +${gInfo.pts}pt（次+${gInfo.pts + 1}pt: ${gInfo.nextTierSp}SP）`
+          : `SP ${game.sp} / ${gInfo.minSp}（転生まであと${Math.max(0, gInfo.minSp - (game.sp || 0))}）`;
+      }
+      if (gaugeBar) gaugeBar.style.width = `${gInfo.pct.toFixed(1)}%`;
+
+      const countChip = document.getElementById("reincCountChip");
+      const ptsChip = document.getElementById("reincPtsChip");
+      const spBonusChip = document.getElementById("reincSpBonusChip");
+      const pLabel = document.getElementById("reincPanelGaugeLabel");
+      const pVal = document.getElementById("reincPanelGaugeVal");
+      const pBar = document.getElementById("reincPanelGaugeBar");
+      const doBtn = document.getElementById("doReincarnateBtn");
+      if (countChip) countChip.textContent = `転生回数: ${reincState.reincCount || 0}回`;
+      if (ptsChip) ptsChip.textContent = `所持転生P: ${reincState.reincPts || 0} pt`;
+      if (spBonusChip) spBonusChip.textContent = `転生石ボーナス: +${reincState.spBonus || 0}`;
+      if (pLabel) {
+        pLabel.textContent = gInfo.pts > 0
+          ? `転生可能！今転生すると +${gInfo.pts} pt ＆ 石+${game.sp}獲得`
+          : `次の転生下限まで（必要SP: ${gInfo.minSp}）`;
+      }
+      if (pVal) {
+        pVal.textContent = gInfo.pts > 0
+          ? `${game.sp} / ${gInfo.nextTierSp} SP (次の+1ptまで)`
+          : `${game.sp} / ${gInfo.minSp} SP`;
+      }
+      if (pBar) pBar.style.width = `${gInfo.pct.toFixed(1)}%`;
+      if (doBtn) {
+        doBtn.disabled = gInfo.pts <= 0;
+        doBtn.textContent = gInfo.pts > 0
+          ? `✨ 転生を実行する（+${gInfo.pts} pt / 石+${game.sp}）`
+          : `✨ 転生を実行する（SP ${gInfo.minSp}必要）`;
+      }
+
+      const hasAutoBuy = rLv("r_auto_buy") > 0;
+      [document.getElementById("toggleAutoBuyCampBtn"), document.getElementById("autoBuySkillsGridBtn")].forEach((b) => {
+        if (!b) return;
+        b.classList.toggle("hidden", !hasAutoBuy);
+        b.textContent = reincState.autoBuyEnabled ? "🤖 自動スキル購入: ON" : "🤖 自動スキル購入: OFF";
+      });
+
+      const gridEl = document.getElementById("reincSkillsGrid");
+      if (!gridEl) return;
+      gridEl.innerHTML = "";
+      REINC_SKILLS.forEach((sk) => {
+        const lv = rLv(sk.id);
+        const maxed = lv >= sk.maxLv;
+        const cost = maxed ? 0 : sk.cost(lv);
+        const canBuy = !maxed && (reincState.reincPts || 0) >= cost;
+        const card = document.createElement("div");
+        card.className = `p-3.5 rounded-xl border ${maxed ? "bg-amber-950/35 border-amber-400/60" : canBuy ? "bg-slate-900/90 border-fuchsia-400/60" : "bg-slate-950/70 border-slate-800"} space-y-2`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-bold text-xs sm:text-sm text-white">${sk.icon} ${sk.name}</div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${maxed ? "bg-amber-500 text-slate-950" : "bg-slate-800 text-fuchsia-200"}">Lv ${lv}/${sk.maxLv}</span>
+          </div>
+          <p class="text-[11px] text-slate-300 leading-snug">${sk.desc(Math.max(1, lv))}</p>
+          <button type="button" class="reinc-buy-btn w-full py-1.5 px-3 rounded-lg text-xs font-bold transition-colors ${maxed ? "bg-slate-800 text-amber-300 cursor-default" : canBuy ? "bg-fuchsia-600 hover:bg-fuchsia-500 text-white" : "bg-slate-800 text-slate-500 cursor-not-allowed"}">
+            ${maxed ? "✅ 最大強化済み" : `転生P ${cost} pt で習得`}
+          </button>
+        `;
+        const btn = card.querySelector(".reinc-buy-btn");
+        if (!maxed && canBuy) {
+          btn.addEventListener("click", () => {
+            if ((reincState.reincPts || 0) < cost) return;
+            reincState.reincPts -= cost;
+            reincState.skills[sk.id] = lv + 1;
+            saveReincState();
+            playBattleSfx("victory");
+            if (sk.id === "r_auto_buy" && reincState.autoBuyEnabled) runAutoBuySkills();
+            saveAll();
+            renderCamp();
+          });
+        }
+        gridEl.appendChild(card);
+      });
+    }
+
+    function doReincarnate() {
+      if (!game) return;
+      const minSp = getReincMinSp();
+      const earnedPts = getReincEarnablePts(game.sp || 0);
+      if (earnedPts <= 0) {
+        showInfoModal("転生不可", `<p>転生するには最低 <strong>${minSp} SP</strong> 必要です（現在: ${game.sp || 0} SP）。</p>`);
+        return;
+      }
+      const spUsed = game.sp || 0;
+      const keepEquip = rLv("r_keep_equip") > 0;
+      const savedWeapons = keepEquip ? (game.weapons || []) : null;
+      const savedArmors = keepEquip ? (game.armors || []) : null;
+      const savedRings = keepEquip ? (game.rings || []) : null;
+      const savedEqW = keepEquip ? game.equippedWeaponId : null;
+      const savedEqA = keepEquip ? game.equippedArmors : null;
+      const savedCelW = keepEquip && game.celestia ? game.celestia.equippedWeaponId : null;
+      const savedCelA = keepEquip && game.celestia ? game.celestia.equippedArmors : null;
+      const savedValW = keepEquip && game.valeria ? game.valeria.equippedWeaponId : null;
+      const savedValA = keepEquip && game.valeria ? game.valeria.equippedArmors : null;
+      const savedScaW = keepEquip && game.scarlet ? game.scarlet.equippedWeaponId : null;
+      const savedScaA = keepEquip && game.scarlet ? game.scarlet.equippedArmors : null;
+
+      reincState.reincCount = (reincState.reincCount || 0) + 1;
+      reincState.reincPts = (reincState.reincPts || 0) + earnedPts;
+      reincState.totalReincPts = (reincState.totalReincPts || 0) + earnedPts;
+      reincState.spBonus = (reincState.spBonus || 0) + spUsed;
+      saveReincState();
+
+      createNewGame();
+      const packLv = rLv("r_starter_pack");
+      const bonusSp = packLv >= 3 ? 300 : packLv === 2 ? 100 : packLv === 1 ? 30 : 0;
+      game.sp = bonusSp;
+      game.crystals = 120 + packLv * 100;
+      const initBond = rLv("r_heavenly_bond") * 50;
+      if (initBond > 0) {
+        game.bondExp = initBond;
+        if (game.celestia) game.celestia.bondExp = initBond;
+        if (game.valeria) game.valeria.bondExp = initBond;
+        if (game.scarlet) game.scarlet.bondExp = initBond;
+      }
+      if (keepEquip && savedWeapons) {
+        game.weapons = savedWeapons;
+        game.armors = savedArmors;
+        game.rings = savedRings;
+        game.equippedWeaponId = savedEqW;
+        game.equippedArmors = savedEqA;
+        if (game.celestia) { game.celestia.equippedWeaponId = savedCelW; game.celestia.equippedArmors = savedCelA; }
+        if (game.valeria) { game.valeria.equippedWeaponId = savedValW; game.valeria.equippedArmors = savedValA; }
+        if (game.scarlet) { game.scarlet.equippedWeaponId = savedScaW; game.scarlet.equippedArmors = savedScaA; }
+      }
+      if (rLv("r_auto_buy") > 0 && reincState.autoBuyEnabled) runAutoBuySkills();
+      saveAll();
+      renderCamp("happy");
+      showInfoModal("✨ 転生完了！", `<p>第${reincState.reincCount}回目の転生を果たしました！</p><p class="text-amber-300 font-bold mt-1">獲得転生ポイント: +${earnedPts} pt（合計 ${reincState.reincPts} pt）</p><p class="text-sky-300 font-bold">転生石ボーナス: +${spUsed}（累計 +${reincState.spBonus}）</p><p class="text-xs text-slate-300 mt-1">次回の転生下限は ${getReincMinSp()} SP になります。</p>`);
+    }
+
+    document.getElementById("doReincarnateBtn").addEventListener("click", doReincarnate);
+    const toggleAutoBuyFn = () => {
+      reincState.autoBuyEnabled = !reincState.autoBuyEnabled;
+      saveReincState();
+      if (reincState.autoBuyEnabled) runAutoBuySkills();
+      renderCamp();
+      if (gridState && document.getElementById("gridScreen") && !document.getElementById("gridScreen").classList.contains("hidden")) renderGrid();
+    };
+    document.getElementById("toggleAutoBuyCampBtn").addEventListener("click", toggleAutoBuyFn);
+    document.getElementById("autoBuySkillsGridBtn").addEventListener("click", toggleAutoBuyFn);
+
   </script>
 </body>
 </html>
