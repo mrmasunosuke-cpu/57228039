@@ -215,6 +215,10 @@
           <div class="p-2 rounded-xl bg-slate-900/70 border border-pink-500/30">
             <div class="text-[10px] text-pink-200/80">絆Lv</div>
             <div id="campBondVal" class="text-xs sm:text-sm font-bold text-pink-300 tabular-nums">1</div>
+            <div id="campBondExpText" class="text-[9px] text-pink-200/75 tabular-nums mt-0.5">0/2000</div>
+            <div class="w-full h-1 rounded-full bg-slate-800 overflow-hidden mt-0.5">
+              <div id="campBondExpBar" class="h-full bg-gradient-to-r from-pink-500 to-rose-400 transition-all" style="width:0%"></div>
+            </div>
           </div>
           <div class="p-2 rounded-xl bg-slate-900/70 border border-slate-800">
             <div id="campBerserkLabel" class="text-[10px] text-slate-400">暴走率</div>
@@ -234,6 +238,21 @@
           <button id="campAutoOptionsBtn" type="button" class="w-full py-1.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-200 border border-indigo-500/40 font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors">
             <span id="campAutoOptionsLabel">⚙ 自動周回設定（通常進行）</span>
           </button>
+          <div id="campModePanel" class="hidden p-2 rounded-xl bg-fuchsia-950/50 border border-fuchsia-400/40 space-y-1.5">
+            <div class="text-[10px] font-bold text-fuchsia-200">✨ 極限モード挑戦（2人出撃・S-5）</div>
+            <div class="grid grid-cols-3 gap-1">
+              <select id="modeSelect" class="bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-[10px] text-white"></select>
+              <select id="modeGirlSelect" class="bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-[10px] text-white"></select>
+              <select id="modeDiffSelect" class="bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-[10px] text-amber-200">
+                <option value="1">難易度1 (通常)</option>
+                <option value="2">難易度2 (強)</option>
+                <option value="3">難易度3 (激)</option>
+                <option value="4">難易度4 (凶)</option>
+                <option value="5">難易度5 (極限)</option>
+              </select>
+            </div>
+            <button id="modeSortieBtn" type="button" class="w-full py-1.5 rounded-lg bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:from-fuchsia-500 hover:to-purple-500 text-white font-bold text-[11px]">⚔️ モード出撃</button>
+          </div>
         </div>
       </div>
 
@@ -917,14 +936,38 @@
   <script>
     const SAVE_KEY = "chanter_and_girl_v2";
     const REINC_SAVE_KEY = "chanter_girl_reinc_v1";
+    function formatJpNum(n) {
+      if (n === null || n === undefined || isNaN(n)) return "0";
+      const num = Number(n);
+      const abs = Math.abs(num);
+      if (abs < 10000) return Math.round(num).toLocaleString("ja-JP");
+      const units = ["", "万", "億", "兆", "京", "垓", "𥝱", "穣", "溝", "澗", "正", "載", "極"];
+      const tier = Math.min(units.length - 1, Math.floor(Math.log10(abs) / 4));
+      const val = num / Math.pow(10000, tier);
+      const str = Math.abs(val) >= 100 ? val.toFixed(1).replace(/\.0$/, "") : val.toFixed(2).replace(/\.?0+$/, "");
+      return `${str}${units[tier]}`;
+    }
+
     let reincState = {
       reincCount: 0,
       reincPts: 0,
       totalReincPts: 0,
       spBonus: 0,
       autoBuyEnabled: true,
-      skills: {}
+      skills: {},
+      modesCleared: {},
+      modeDiffCleared: {}
     };
+    let activeModeRun = null;
+    const MODE_DEFS = {
+      jade:    { key: "jade",    stage: 1, label: "S1-翠", name: "翠モード", icon: "💚", bonusDesc: "DEF ×5" },
+      crimson: { key: "crimson", stage: 2, label: "S2-紅", name: "紅モード", icon: "❤️", bonusDesc: "ATK ×5" },
+      azure:   { key: "azure",   stage: 3, label: "S3-蒼", name: "蒼モード", icon: "💙", bonusDesc: "魔法ATK ×5" },
+      violet:  { key: "violet",  stage: 4, label: "S4-紫", name: "紫モード", icon: "💜", bonusDesc: "会心率+50%・会心ダメ×5" }
+    };
+    function hasGirlMode(girlKey, modeKey) {
+      return !!(reincState && reincState.modesCleared && reincState.modesCleared[girlKey] && reincState.modesCleared[girlKey][modeKey]);
+    }
     function loadReincState() {
       try {
         const raw = localStorage.getItem(REINC_SAVE_KEY);
@@ -937,6 +980,8 @@
             reincState.spBonus = Number(p.spBonus) || 0;
             reincState.autoBuyEnabled = p.autoBuyEnabled !== false;
             reincState.skills = (p.skills && typeof p.skills === "object") ? p.skills : {};
+            reincState.modesCleared = (p.modesCleared && typeof p.modesCleared === "object") ? p.modesCleared : {};
+            reincState.modeDiffCleared = (p.modeDiffCleared && typeof p.modeDiffCleared === "object") ? p.modeDiffCleared : {};
           }
         }
       } catch {}
@@ -947,22 +992,27 @@
     loadReincState();
 
     function rLv(id) { return (reincState && reincState.skills && reincState.skills[id]) || 0; }
-    function getOwnedGirlX2Count() {
-      return ["r_x2_clarice", "r_x2_celestia", "r_x2_valeria", "r_x2_scarlet"].filter((id) => rLv(id) > 0).length;
-    }
-    function getGirlX2Cost() { return Math.pow(2, getOwnedGirlX2Count()); }
+    function getSkillTreeBonusMult() { return Math.pow(2, rLv("r_skill_tree_mult")); }
+    function getGirlX2Cost(lv = 0) { return Math.pow(2, lv); }
 
     const REINC_SKILLS = [
-      { id: "r_stone_boost", name: "天界の星晶錬成", icon: "💎", maxLv: 20, cost: (lv) => 1 + lv, desc: (lv) => `獲得石（星晶）+${lv * 10}%（転生SP加算後にも乗算・小数点以下切り上げ）` },
+      { id: "r_stone_boost", name: "天界の星晶錬成", icon: "💎", maxLv: 20, cost: (lv) => 1 + lv, desc: (lv) => `獲得石+${lv * 10}%（転生SP加算後にも乗算・小数点以下切り上げ）` },
       { id: "r_auto_buy", name: "自動詠唱・自動強化", icon: "🤖", maxLv: 1, cost: () => 2, desc: () => `獲得した石で一番安いスキルから自動購入（フィールド中も即座に適用・ON/OFF切替可）` },
-      { id: "r_x2_clarice", name: "星界覚醒・クラリス×2", icon: "🌹", maxLv: 1, cost: () => getGirlX2Cost(), desc: () => `クラリスの全能力（スキル強化後のHP/ATK/DEF/SPD）を永続2倍（取得ごとに必要P倍増）` },
-      { id: "r_x2_celestia", name: "星界覚醒・セレスティア×2", icon: "🌙", maxLv: 1, cost: () => getGirlX2Cost(), desc: () => `セレスティアの全能力（スキル強化後のHP/ATK/DEF/SPD）を永続2倍（取得ごとに必要P倍増）` },
-      { id: "r_x2_valeria", name: "星界覚醒・ヴァレリア×2", icon: "🛡️", maxLv: 1, cost: () => getGirlX2Cost(), desc: () => `ヴァレリアの全能力（スキル強化後のHP/ATK/DEF/SPD）を永続2倍（取得ごとに必要P倍増）` },
-      { id: "r_x2_scarlet", name: "星界覚醒・スカーレット×2", icon: "🥊", maxLv: 1, cost: () => getGirlX2Cost(), desc: () => `スカーレットの全能力（スキル強化後のHP/ATK/DEF/SPD）を永続2倍（取得ごとに必要P倍増）` },
+      { id: "r_skill_tree_mult", name: "天界の修練・極", icon: "📚", maxLv: 5, cost: (lv) => [3, 6, 12, 24, 48][lv] || 48, desc: (lv) => `スキルツリーの＋能力値（ATK+/HP+/DEF+/SPD+等）が ×${Math.pow(2, lv)} 倍になる` },
+      { id: "r_x2_clarice", name: "星界覚醒・クラリス×2", icon: "🌹", maxLv: 5, cost: (lv) => getGirlX2Cost(lv), desc: (lv) => `クラリスの全能力（スキル強化後のHP/ATK/DEF/SPD）を永続 ×${Math.pow(2, lv)} 倍（Lvごとに必要P倍増・個別）` },
+      { id: "r_x2_celestia", name: "星界覚醒・セレスティア×2", icon: "🌙", maxLv: 5, cost: (lv) => getGirlX2Cost(lv), desc: (lv) => `セレスティアの全能力（スキル強化後のHP/ATK/DEF/SPD）を永続 ×${Math.pow(2, lv)} 倍（Lvごとに必要P倍増・個別）` },
+      { id: "r_x2_valeria", name: "星界覚醒・ヴァレリア×2", icon: "🛡️", maxLv: 5, cost: (lv) => getGirlX2Cost(lv), desc: (lv) => `ヴァレリアの全能力（スキル強化後のHP/ATK/DEF/SPD）を永続 ×${Math.pow(2, lv)} 倍（Lvごとに必要P倍増・個別）` },
+      { id: "r_x2_scarlet", name: "星界覚醒・スカーレット×2", icon: "🥊", maxLv: 5, cost: (lv) => getGirlX2Cost(lv), desc: (lv) => `スカーレットの全能力（スキル強化後のHP/ATK/DEF/SPD）を永続 ×${Math.pow(2, lv)} 倍（Lvごとに必要P倍増・個別）` },
+      { id: "r_mode_jade", name: "S1-翠モード解放", icon: "💚", maxLv: 1, cost: () => 5, desc: () => `S1-翠（選んだ少女＋詠唱士でS1-5に挑戦・難易度1〜5）。難易度5突破でその少女のDEF×5` },
+      { id: "r_mode_crimson", name: "S2-紅モード解放", icon: "❤️", maxLv: 1, cost: () => 5, desc: () => `S2-紅（選んだ少女＋詠唱士でS2-5に挑戦・難易度1〜5）。難易度5突破でその少女のATK×5` },
+      { id: "r_mode_azure", name: "S3-蒼モード解放", icon: "💙", maxLv: 1, cost: () => 5, desc: () => `S3-蒼（選んだ少女＋詠唱士でS3-5に挑戦・難易度1〜5）。難易度5突破でその少女の魔法ATK×5` },
+      { id: "r_mode_violet", name: "S4-紫モード解放", icon: "💜", maxLv: 1, cost: () => 5, desc: () => `S4-紫（選んだ少女＋詠唱士でS4-5に挑戦・難易度1〜5）。難易度5突破でその少女の会心率+50%＆会心ダメ×5` },
       { id: "r_crystal_alchemy", name: "星界結晶の加護", icon: "🔮", maxLv: 5, cost: (lv) => 2 + lv * 2, desc: (lv) => `紅蓮/蒼海/雷鳴/魔界晶の獲得量+${lv * 25}%＆装備ドロップ率+${lv * 5}%` },
       { id: "r_starter_pack", name: "天界の初期軍資金", icon: "👑", maxLv: 3, cost: (lv) => [2, 5, 10][lv] || 10, desc: (lv) => `転生直後から初期SP(+${lv===1?30:lv===2?100:lv>=3?300:0})＆初期星晶(+${lv * 100})付与、Lv2以上でS1から自動周回解放` },
       { id: "r_keep_equip", name: "魂の武具継承", icon: "⚔️", maxLv: 1, cost: () => 6, desc: () => `転生しても所持武器・防具・指輪をすべて引き継ぐ` },
-      { id: "r_heavenly_bond", name: "輪廻の絆", icon: "💞", maxLv: 5, cost: (lv) => 1 + lv * 2, desc: (lv) => `絆経験値獲得量+${lv * 50}%＆転生後の初期絆EXP+${lv * 50}` }
+      { id: "r_keep_bond", name: "魂の絆継承", icon: "💖", maxLv: 1, cost: () => 5, desc: () => `転生しても全ヒロイン（クラリス・セレスティア・ヴァレリア・スカーレット）の絆レベル・絆EXPをすべて引き継ぐ` },
+      { id: "r_heavenly_bond", name: "輪廻の絆", icon: "💞", maxLv: 5, cost: (lv) => 1 + lv * 2, desc: (lv) => `絆経験値獲得量+${lv * 50}%＆転生後の初期絆EXP+${lv * 50}` },
+      { id: "r_sp_boost", name: "天界のSP祝福", icon: "🌟", maxLv: 10, cost: (lv) => 1 + lv * 2, desc: (lv) => `エリアクリアや会話での獲得SP +${lv * 50}%（小数点以下切り上げ）` }
     ];
 
     function getReincMinSp() {
@@ -986,6 +1036,10 @@
     }
     function calcStageCrystalsMult() {
       return 1 + rLv("r_crystal_alchemy") * 0.25;
+    }
+    function calcSpGain(baseSp) {
+      if ((baseSp || 0) <= 0) return 0;
+      return Math.ceil(baseSp * (1 + rLv("r_sp_boost") * 0.5));
     }
     function runAutoBuySkills() {
       if (!game || rLv("r_auto_buy") <= 0 || !reincState.autoBuyEnabled) return 0;
@@ -2017,6 +2071,7 @@
       { id: "c_fire_spark", cat: "elem_fire", name: "紅蓮の種火", maxLv: 50, baseCost: 1, req: [], desc: (lv) => `炎属性・魔法ATK +${lv * 8}%` },
       { id: "c_fire_burst", cat: "elem_fire", name: "爆炎の詠唱", maxLv: 15, baseCost: 2, req: ["c_fire_spark"], desc: (lv) => `攻撃時 ${Math.min(75, lv * 10)}%で追加炎爆(+45%ダメ)` },
       { id: "c_aoe_magic", cat: "elem_fire", name: "紅蓮拡散・範囲化", maxLv: 3, baseCost: 3, req: ["c_fire_burst"], minStage: 2, desc: (lv) => `フィールド魔法を範囲化（現在: ${lv === 0 ? "単体" : `周囲${lv}マス`}）` },
+      { id: "c_fire_fever", cat: "elem_fire", name: "炎上フィーバー", maxLv: 5, baseCost: 3, req: ["c_aoe_magic"], minStage: 2, desc: (lv) => `炎魔法の炎上範囲を拡大（半径+${lv * 2}マス）＆鎮火までのターン延長（${3 + lv * 3}T継続）` },
 
       // 💧 水・氷属性ツリー
       { id: "c_ice_lance", cat: "elem_ice", name: "蒼穹の水流（水魔法）", maxLv: 50, baseCost: 1, req: [], desc: (lv) => `水魔法ATK +${lv * 8}%（水渦エフェクト強化）` },
@@ -2036,7 +2091,7 @@
       { id: "c_abyss_overload", cat: "elem_dark", name: "深淵魔導・極限解放", maxLv: 40, baseCost: 2, req: ["c_berserk_amp"], minStage: 4, desc: (lv) => `セレスティア魔法ATK +${lv * 45}% / 対ボス魔法貫通 +${lv * 8}%` },
 
       // ✨ 便利機能
-      { id: "c_mp_share", cat: "utility", name: "魔力共有・共鳴", maxLv: 5, baseCost: 2, req: ["c_mp_pool"], desc: (lv) => `MP枯渇時に詠唱士からMPを借りる効率+${lv * 20}%` },
+      { id: "c_mp_share", cat: "utility", name: "魔力共有・共鳴", maxLv: 1, baseCost: 1, req: ["c_mp_pool"], minStage: 4, desc: () => `【要: 雷鳴晶100,000】セレスティアと詠唱士が相互にMPを共有（どちらかがMP不足時に自動融通）` },
       { id: "c_aoe_hunt", cat: "utility", name: "殲滅魔導・陣形捕捉", maxLv: 10, baseCost: 2, req: ["c_chant_spd"], desc: (lv) => `敵集団へ積極進軍し最大巻き込み位置を狙う（被ダメ-${Math.min(50, lv * 5)}%）` },
       { id: "c_range_plus", cat: "utility", name: "遠隔魔導・射程拡張", maxLv: 8, baseCost: 2, req: ["c_aoe_hunt"], desc: (lv) => `フィールド攻撃射程 +${lv}マス（現在: ${getCelestiaCastRange()}マス）` },
       { id: "c_arcana_double", cat: "utility", name: "秘儀・星天二重奏", maxLv: 10, baseCost: 3, req: ["c_range_plus"], minStage: 2, desc: (lv) => `盤上で${Math.min(100, lv * 10)}%の確率で1ターンに2回行動する` },
@@ -2525,16 +2580,18 @@
     function vLv(id) { return (game && game.vSkills && game.vSkills[id]) || 0; }
     function sLv(id) { return (game && game.sSkills && game.sSkills[id]) || 0; }
     function isScarletUnlocked() { return !!(game && (game.stage >= 4 || (game.maxStageUnlocked || 1) >= 4)); }
-    function getScarletBondLv() { return Math.min(getBondMaxLv(), Math.max(1, 1 + Math.floor((game && game.scarlet ? (game.scarlet.bondExp || 0) : 0) / 50))); }
+    const BOND_EXP_PER_LV = 200;
+    const BOND_MAX_EXP = 2000;
+    function getBondMaxLv() { return 10; }
+    function getScarletBondLv() { return Math.min(10, Math.max(1, 1 + Math.floor((game && game.scarlet ? (game.scarlet.bondExp || 0) : 0) / BOND_EXP_PER_LV))); }
     function isScarletAltOutfit() { return sLv("s_alt_outfit") > 0 && !!(game && game.scarlet && game.scarlet.swimsuitEquipped); }
     function getScarletBerserkRate() {
       const bondLv = getScarletBondLv();
       return Math.min(95, Math.max(5, 16 + (game && game.scarlet ? (game.scarlet.berserkBonus || 0) : 0) - Math.floor((bondLv - 1) * 1.5)));
     }
-    function getBondMaxLv() { return Math.min(10, Math.max(1, game ? (game.maxStageUnlocked || 1) : 1)); }
-    function getBondLv() { return Math.min(getBondMaxLv(), Math.max(1, 1 + Math.floor((game ? game.bondExp : 0) / 50))); }
-    function getCelestiaBondLv() { return Math.min(getBondMaxLv(), Math.max(1, 1 + Math.floor((game && game.celestia ? (game.celestia.bondExp || 0) : 0) / 50))); }
-    function getValeriaBondLv() { return Math.min(getBondMaxLv(), Math.max(1, 1 + Math.floor((game && game.valeria ? (game.valeria.bondExp || 0) : 0) / 50))); }
+    function getBondLv() { return Math.min(10, Math.max(1, 1 + Math.floor((game ? game.bondExp : 0) / BOND_EXP_PER_LV))); }
+    function getCelestiaBondLv() { return Math.min(10, Math.max(1, 1 + Math.floor((game && game.celestia ? (game.celestia.bondExp || 0) : 0) / BOND_EXP_PER_LV))); }
+    function getValeriaBondLv() { return Math.min(10, Math.max(1, 1 + Math.floor((game && game.valeria ? (game.valeria.bondExp || 0) : 0) / BOND_EXP_PER_LV))); }
     function getSkillStageCap(sk) { const stg = Math.max(1, game ? (game.maxStageUnlocked || 1) : 1); return stg >= 5 ? sk.maxLv : Math.min(sk.maxLv, stg * 10); }
     function getLinkRange() { return Math.min(5, 1 + pLv("link_range")); }
     function getCelestiaCastRange() { return 4 + Math.floor(pLv("range_plus") / 2) + cLv("c_range_plus"); }
@@ -2794,6 +2851,41 @@
       game.valeria.berserkBonus = Math.max(-35, Math.min(75, (game.valeria.berserkBonus || 0) + delta));
     }
 
+    function isClariceAllSkillsUnlocked() {
+      if (!game) return false;
+      return HEROINE_SKILLS.filter((sk) => sk.id !== "h_swimsuit").every((sk) => hLv(sk.id) >= sk.maxLv);
+    }
+    function getClariceSynergyParams() {
+      const bm = 1 + pLv("base_chant") * 0.25 * getSkillTreeBonusMult();
+      const dur = pLv("buff_extend") > 0 ? 5 : 1;
+      const atkAdd = (0.22 + pLv("inspire") * 0.15) * bm;
+      const defAdd = pLv("p_def_buff") > 0 ? (0.10 + pLv("p_def_buff") * 0.10) * bm : 0;
+      const defDebAdd = (0.18 + pLv("pressure") * 0.10) * bm;
+      const atkDebAdd = pLv("p_atk_debuff") > 0 ? Math.min(0.60, 0.08 + pLv("p_atk_debuff") * 0.03) : 0;
+      return { dur, atkAdd, defAdd, defDebAdd, atkDebAdd };
+    }
+    function trySpendPlayerMp(cost) {
+      if (!game) return false;
+      if (game.player.mp >= cost) {
+        game.player.mp -= cost;
+        return true;
+      }
+      if (cLv("c_mp_share") > 0 && game.celestia && !game.celestia.down && game.celestia.hp > 0) {
+        const need = cost - game.player.mp;
+        if (game.celestia.mp >= need) {
+          game.celestia.mp -= need;
+          game.player.mp = 0;
+          if (typeof gridState !== "undefined" && gridState && !document.getElementById("gridScreen").classList.contains("hidden")) {
+            addGridLog(`🔗 MP共有！セレスティアから詠唱士へ魔力を供給（セレスティアMP -${formatJpNum(need)}）`);
+          }
+          if (typeof combatState !== "undefined" && combatState && !document.getElementById("combatScreen").classList.contains("hidden")) {
+            combatState.logs.unshift(`🔗 MP共有！セレスティアから詠唱士へ魔力供給（セレスティアMP -${formatJpNum(need)}）`);
+          }
+          return true;
+        }
+      }
+      return false;
+    }
     function getEffectiveStats() {
       const tags = getEquippedSkillTags();
       const w = game.weapons.find((x) => x.id === game.equippedWeaponId);
@@ -2810,24 +2902,25 @@
       const ringDef = eqRing ? (eqRing.defBonus || 0) : 0;
       const ringMp = eqRing ? (eqRing.mpBonus || 0) : 0;
 
-      const pTrans = 1 + pLv("p_transcend") * 0.3;
-      const pMaxHp = Math.round(game.player.maxHp * (1 + pLv("p_vital") * 0.2) * pTrans);
-      const pMaxMp = Math.round((game.player.maxMp + pLv("heal_chant") * 20 + ringMp) * (1 + pLv("p_transcend") * 0.1));
-      const pSpd = Math.round((game.player.spd + 4) * (1 + pLv("p_transcend") * 0.05));
+      const stm = getSkillTreeBonusMult();
+      const pTrans = 1 + pLv("p_transcend") * 0.3 * stm;
+      const pMaxHp = Math.round(game.player.maxHp * (1 + pLv("p_vital") * 0.2 * stm) * pTrans);
+      const pMaxMp = Math.round((game.player.maxMp + pLv("heal_chant") * 20 * stm + ringMp) * (1 + pLv("p_transcend") * 0.1 * stm));
+      const pSpd = Math.round((game.player.spd + 4) * (1 + pLv("p_transcend") * 0.05 * stm));
       const pMove = 2 + Math.min(2, pLv("move_plus"));
 
-      const odBonus = hLv("h_overdrive") * 0.02 * (getBerserkRate() / 100);
-      const etMult = 1 + hLv("h_eternal") * 0.08;
-      const hMult = (1 + (getBondLv() - 1) * 0.05 + hLv("h_limit_break") * 0.12 + hLv("h_eternal") * 0.08 + odBonus) * (1 + pLv("inspire") * 0.08);
-      let hMaxHp = Math.round(game.heroine.maxHp * (1 + hLv("h_vital") * 0.22) * (1 + hLv("h_limit_break") * 0.15) * etMult);
-      let hAtk = Math.round((game.heroine.atk * (1 + hLv("h_might") * 0.12) + wAtk + ringAtk) * hMult * (tags.has("magic25") ? 1.15 : 1.0));
-      const pDefAuraMult = 1 + pLv("p_def_aura") * 0.18;
-      const pIronWallFlat = pLv("p_iron_wall") * 35;
-      const pDef = Math.round((15 + pLv("p_vital") * 15 + pIronWallFlat + armorDef * 0.4 + ringDef * 0.4) * pDefAuraMult * pTrans);
-      let hDef = Math.round((game.heroine.def + hLv("h_vital") * 8 + armorDef + ringDef + pIronWallFlat) * (1 + hLv("h_limit_break") * 0.15) * etMult * pDefAuraMult);
-      let hSpd = Math.round((game.heroine.spd + hLv("h_agility") * 5 + (tags.has("spd5") ? 5 : 0)) * (1 + pLv("inspire") * 0.05));
+      const odBonus = hLv("h_overdrive") * 0.02 * stm * (getBerserkRate() / 100);
+      const etMult = 1 + hLv("h_eternal") * 0.08 * stm;
+      const hMult = (1 + (getBondLv() - 1) * 0.05 + hLv("h_limit_break") * 0.12 * stm + hLv("h_eternal") * 0.08 * stm + odBonus) * (1 + pLv("inspire") * 0.08 * stm);
+      let hMaxHp = Math.round(game.heroine.maxHp * (1 + hLv("h_vital") * 0.22 * stm) * (1 + hLv("h_limit_break") * 0.15 * stm) * etMult);
+      let hAtk = Math.round((game.heroine.atk * (1 + hLv("h_might") * 0.12 * stm) + wAtk + ringAtk) * hMult * (tags.has("magic25") ? 1.15 : 1.0));
+      const pDefAuraMult = 1 + pLv("p_def_aura") * 0.18 * stm;
+      const pIronWallFlat = pLv("p_iron_wall") * 35 * stm;
+      const pDef = Math.round((15 + pLv("p_vital") * 15 * stm + pIronWallFlat + armorDef * 0.4 + ringDef * 0.4) * pDefAuraMult * pTrans);
+      let hDef = Math.round((game.heroine.def + hLv("h_vital") * 8 * stm + armorDef + ringDef + pIronWallFlat) * (1 + hLv("h_limit_break") * 0.15 * stm) * etMult * pDefAuraMult);
+      let hSpd = Math.round((game.heroine.spd + hLv("h_agility") * 5 * stm + (tags.has("spd5") ? 5 : 0)) * (1 + pLv("inspire") * 0.05 * stm));
       const hMove = 3 + (tags.has("move1") ? 1 : 0);
-      const hCrit = Math.min(95, game.heroine.crit + hLv("h_agility") * 2 + hLv("h_eternal"));
+      let hCrit = Math.min(95, game.heroine.crit + hLv("h_agility") * 2 * stm + hLv("h_eternal"));
 
       if (game.heroine.isBerserk) {
         hAtk = Math.round(hAtk * (2.5 + hLv("h_berserk_ctrl") * 0.3));
@@ -2858,13 +2951,13 @@
       const cRingDef = cRing ? (cRing.defBonus || 0) : 0;
       const cRingMp = cRing ? (cRing.mpBonus || 0) : 0;
 
-      const cMult = 1 + (getCelestiaBondLv() - 1) * 0.04 + pLv("inspire") * 0.06 + cLv("c_mp_pool") * 0.05 + cLv("c_fire_spark") * 0.08 + cLv("c_ice_lance") * 0.08 + cLv("c_thunder_god") * 0.35 + cLv("c_abyss_overload") * 0.45;
+      const cMult = 1 + (getCelestiaBondLv() - 1) * 0.04 + pLv("inspire") * 0.06 * stm + cLv("c_mp_pool") * 0.05 * stm + cLv("c_fire_spark") * 0.08 * stm + cLv("c_ice_lance") * 0.08 * stm + cLv("c_thunder_god") * 0.35 * stm + cLv("c_abyss_overload") * 0.45 * stm;
       let cMaxHp = Math.round(cel.maxHp * (1 + (getCelestiaBondLv() - 1) * 0.05));
-      let cMaxMp = Math.round(cel.maxMp + cLv("c_mp_pool") * 25 + cRingMp);
-      let cAtk = Math.round((cel.atk * (1 + cLv("c_magic_pow") * 0.22) + cWAtk + cRingAtk) * cMult * 1.65 * (cTags.has("magic25") ? 1.25 : 1.0));
-      let cDef = Math.round((cel.def + cArmorDef + cRingDef + pIronWallFlat) * (1 + cLv("c_aoe_hunt") * 0.04) * pDefAuraMult);
-      let cSpd = Math.round((cel.spd + cLv("c_chant_spd") * 4 + (cTags.has("spd5") ? 5 : 0)) * (1 + pLv("inspire") * 0.04));
-      const cCrit = Math.min(95, (cel.crit || 12) + cLv("c_chant_spd") * 2);
+      let cMaxMp = Math.round(cel.maxMp + cLv("c_mp_pool") * 25 * stm + cRingMp);
+      let cAtk = Math.round((cel.atk * (1 + cLv("c_magic_pow") * 0.22 * stm) + cWAtk + cRingAtk) * cMult * 1.65 * (cTags.has("magic25") ? 1.25 : 1.0));
+      let cDef = Math.round((cel.def + cArmorDef + cRingDef + pIronWallFlat) * (1 + cLv("c_aoe_hunt") * 0.04 * stm) * pDefAuraMult);
+      let cSpd = Math.round((cel.spd + cLv("c_chant_spd") * 4 * stm + (cTags.has("spd5") ? 5 : 0)) * (1 + pLv("inspire") * 0.04 * stm));
+      let cCrit = Math.min(95, (cel.crit || 12) + cLv("c_chant_spd") * 2 * stm);
 
       if (cel.isBerserk) {
         cAtk = Math.round(cAtk * (2.2 + cLv("c_berserk_amp") * 0.3));
@@ -2894,13 +2987,13 @@
       const vRingDef = vRing ? (vRing.defBonus || 0) : 0;
       const vRingMp = vRing ? (vRing.mpBonus || 0) : 0;
 
-      const vAegisMult = 1 + vLv("v_aegis") * 0.30;
+      const vAegisMult = 1 + vLv("v_aegis") * 0.30 * stm;
       const vBondMult = 1 + (getValeriaBondLv() - 1) * 0.08;
-      let vMaxHp = Math.round(val.maxHp * (1 + vLv("v_vital") * 0.40) * vAegisMult * vBondMult);
+      let vMaxHp = Math.round(val.maxHp * (1 + vLv("v_vital") * 0.40 * stm) * vAegisMult * vBondMult);
       const vMaxMp = Math.round((val.maxMp || 60) + vRingMp);
-      let vDef = Math.round((val.def + vLv("v_vital") * 65 + vLv("v_fortress") * 95 + (vWDef + vArmorDef) * 4.5 + vRingDef * 2.5 + pIronWallFlat + Math.round(vMaxHp * 0.04)) * (1 + vLv("v_fortress") * 0.70) * vAegisMult * vBondMult * pDefAuraMult);
-      const vAtkMult = 1 + (getValeriaBondLv() - 1) * 0.05 + vLv("v_aegis") * 0.12 + pLv("inspire") * 0.06;
-      let vAtk = Math.round(((val.atk * (1 + vLv("v_bash") * 0.10) + vWAtk + vRingAtk) * vAtkMult) + vDef * (vLv("v_bash") * 0.03));
+      let vDef = Math.round((val.def + vLv("v_vital") * 65 * stm + vLv("v_fortress") * 95 * stm + (vWDef + vArmorDef) * 4.5 + vRingDef * 2.5 + pIronWallFlat + Math.round(vMaxHp * 0.04)) * (1 + vLv("v_fortress") * 0.70 * stm) * vAegisMult * vBondMult * pDefAuraMult);
+      const vAtkMult = 1 + (getValeriaBondLv() - 1) * 0.05 + vLv("v_aegis") * 0.12 * stm + pLv("inspire") * 0.06 * stm;
+      let vAtk = Math.round(((val.atk * (1 + vLv("v_bash") * 0.10 * stm) + vWAtk + vRingAtk) * vAtkMult) + vDef * (vLv("v_bash") * 0.03 * stm));
       if (val.isBerserk) {
         vAtk = Math.round(vAtk * 1.8);
         vDef = Math.round(vDef * 0.75);
@@ -2909,8 +3002,8 @@
         vAtk = Math.round(vAtk * 2);
         vDef = Math.floor(vDef * 0.5);
       }
-      let vSpd = Math.round((val.spd + vLv("v_swift") * 8 + (vTags.has("spd5") ? 5 : 0)) * (1 + vLv("v_swift") * 0.02) * (1 + pLv("inspire") * 0.04));
-      const vCrit = Math.min(95, (val.crit || 8) + vLv("v_bash"));
+      let vSpd = Math.round((val.spd + vLv("v_swift") * 8 * stm + (vTags.has("spd5") ? 5 : 0)) * (1 + vLv("v_swift") * 0.02 * stm) * (1 + pLv("inspire") * 0.04 * stm));
+      let vCrit = Math.min(95, (val.crit || 8) + vLv("v_bash") * stm);
       const vMove = 3 + vLv("v_move") + (vTags.has("move1") ? 1 : 0);
 
       const sca = game.scarlet || { maxHp: 460, maxMp: 40, atk: 140, def: 18, spd: 38, crit: 22 };
@@ -2930,16 +3023,16 @@
       const sRingDef = sRing ? (sRing.defBonus || 0) : 0;
       const sRingMp = sRing ? (sRing.mpBonus || 0) : 0;
 
-      const sGodMult = 1 + sLv("s_godspeed") * 0.28;
-      const sOverMult = 1 + sLv("s_crimson_overdrive") * 0.25;
+      const sGodMult = 1 + sLv("s_godspeed") * 0.28 * stm;
+      const sOverMult = 1 + sLv("s_crimson_overdrive") * 0.25 * stm;
       const sBondMult = 1 + (getScarletBondLv() - 1) * 0.08;
-      let sMaxHp = Math.round(sca.maxHp * (1 + sLv("s_vital") * 0.35) * sOverMult * sBondMult);
+      let sMaxHp = Math.round(sca.maxHp * (1 + sLv("s_vital") * 0.35 * stm) * sOverMult * sBondMult);
       const sMaxMp = Math.round((sca.maxMp || 40) + sRingMp);
-      let sDef = Math.round((sca.def + sLv("s_vital") * 22 + sArmorDef * 2.5 + sRingDef * 1.5 + pIronWallFlat) * sOverMult * sBondMult * pDefAuraMult);
-      let sSpd = Math.round((sca.spd + sLv("s_gale_step") * 18 + sLv("s_sonic_boost") * 45 + (sTags.has("spd5") ? 18 : 0)) * (1 + sLv("s_gale_step") * 0.03 + sLv("s_sonic_boost") * 0.06 + sLv("s_godspeed") * 0.12) * sOverMult * (1 + pLv("inspire") * 0.06) * sBondMult);
-      const sSpdAtkBonus = Math.round(sSpd * sLv("s_spd_to_atk") * 0.08);
-      const sAtkMult = (1 + sLv("s_gale_step") * 0.10 + pLv("inspire") * 0.06) * sGodMult * sOverMult * sBondMult;
-      let sAtk = Math.round((sca.atk + sLv("s_vital") * 18 + sWAtk + sRingAtk + sSpdAtkBonus) * sAtkMult);
+      let sDef = Math.round((sca.def + sLv("s_vital") * 22 * stm + sArmorDef * 2.5 + sRingDef * 1.5 + pIronWallFlat) * sOverMult * sBondMult * pDefAuraMult);
+      let sSpd = Math.round((sca.spd + sLv("s_gale_step") * 18 * stm + sLv("s_sonic_boost") * 45 * stm + (sTags.has("spd5") ? 18 : 0)) * (1 + sLv("s_gale_step") * 0.03 * stm + sLv("s_sonic_boost") * 0.06 * stm + sLv("s_godspeed") * 0.12 * stm) * sOverMult * (1 + pLv("inspire") * 0.06 * stm) * sBondMult);
+      const sSpdAtkBonus = Math.round(sSpd * sLv("s_spd_to_atk") * 0.08 * stm);
+      const sAtkMult = (1 + sLv("s_gale_step") * 0.10 * stm + pLv("inspire") * 0.06 * stm) * sGodMult * sOverMult * sBondMult;
+      let sAtk = Math.round((sca.atk + sLv("s_vital") * 18 * stm + sWAtk + sRingAtk + sSpdAtkBonus) * sAtkMult);
       if (sca.isBerserk) {
         sAtk = Math.round(sAtk * 1.8);
         sSpd = Math.round(sSpd * 1.35);
@@ -2949,15 +3042,38 @@
         sSpd = Math.round(sSpd * 1.3);
         sDef = Math.floor(sDef * 0.5);
       }
-      const sCrit = Math.min(95, (sca.crit || 22) + sLv("s_godspeed") * 1.5 + sLv("s_crit_overkill") * 1.5);
+      let sCrit = Math.min(95, (sca.crit || 22) + sLv("s_godspeed") * 1.5 * stm + sLv("s_crit_overkill") * 1.5 * stm);
       const sMove = 5 + sLv("s_move") + (sLv("s_crimson_overdrive") > 0 ? 1 : 0) + (sTags.has("move1") ? 1 : 0);
 
-      if (rLv("r_x2_clarice") > 0) { hMaxHp *= 2; hAtk *= 2; hDef *= 2; hSpd *= 2; }
-      if (rLv("r_x2_celestia") > 0) { cMaxHp *= 2; cAtk *= 2; cDef *= 2; cSpd *= 2; }
-      if (rLv("r_x2_valeria") > 0) { vMaxHp *= 2; vAtk *= 2; vDef *= 2; vSpd *= 2; }
-      if (rLv("r_x2_scarlet") > 0) { sMaxHp *= 2; sAtk *= 2; sDef *= 2; sSpd *= 2; }
+      // Reincarnation Girl x2 (Lv1-5 => x2..x32)
+      if (rLv("r_x2_clarice") > 0) { const m = Math.pow(2, rLv("r_x2_clarice")); hMaxHp *= m; hAtk *= m; hDef *= m; hSpd *= m; }
+      if (rLv("r_x2_celestia") > 0) { const m = Math.pow(2, rLv("r_x2_celestia")); cMaxHp *= m; cAtk *= m; cDef *= m; cSpd *= m; }
+      if (rLv("r_x2_valeria") > 0) { const m = Math.pow(2, rLv("r_x2_valeria")); vMaxHp *= m; vAtk *= m; vDef *= m; vSpd *= m; }
+      if (rLv("r_x2_scarlet") > 0) { const m = Math.pow(2, rLv("r_x2_scarlet")); sMaxHp *= m; sAtk *= m; sDef *= m; sSpd *= m; }
+
+      // Mode Clear Permanent Buffs (Jade: DEF*5, Crimson: ATK*5, Azure: Magic ATK*5, Violet: Crit+50% & CritDmg*5)
+      if (hasGirlMode("clarice", "jade")) hDef *= 5;
+      if (hasGirlMode("clarice", "crimson")) hAtk *= 5;
+      if (hasGirlMode("clarice", "azure")) hAtk = Math.round(hAtk * 1.5);
+      if (hasGirlMode("clarice", "violet")) hCrit = Math.min(100, hCrit + 50);
+
+      if (hasGirlMode("celestia", "jade")) cDef *= 5;
+      if (hasGirlMode("celestia", "crimson")) cAtk *= 5;
+      if (hasGirlMode("celestia", "azure")) cAtk *= 5;
+      if (hasGirlMode("celestia", "violet")) cCrit = Math.min(100, cCrit + 50);
+
+      if (hasGirlMode("valeria", "jade")) vDef *= 5;
+      if (hasGirlMode("valeria", "crimson")) vAtk *= 5;
+      if (hasGirlMode("valeria", "azure")) vAtk = Math.round(vAtk * 1.5);
+      if (hasGirlMode("valeria", "violet")) vCrit = Math.min(100, vCrit + 50);
+
+      if (hasGirlMode("scarlet", "jade")) sDef *= 5;
+      if (hasGirlMode("scarlet", "crimson")) sAtk *= 5;
+      if (hasGirlMode("scarlet", "azure")) sAtk = Math.round(sAtk * 1.5);
+      if (hasGirlMode("scarlet", "violet")) sCrit = Math.min(100, sCrit + 50);
+
       const fireRes = hLv("h_fire_res") > 0 || tags.has("fire_res") || cTags.has("fire_res") || vTags.has("fire_res") || sTags.has("fire_res");
-      const magicMult = (1 + pLv("base_chant") * 0.25) * pTrans * (tags.has("magic25") ? 1.25 : 1.0);
+      const magicMult = (1 + pLv("base_chant") * 0.25 * stm) * pTrans * (tags.has("magic25") ? 1.25 : 1.0);
 
       return {
         pMaxHp, pMaxMp, pDef, pSpd, pMove, hMove,
@@ -2974,7 +3090,11 @@
         document.getElementById(id).classList.toggle("hidden", id !== name + "Screen");
       });
       if (game) {
-        document.getElementById("headerSub").textContent = `Stage ${game.stage} - Area ${game.area}/5`;
+        if (activeModeRun && MODE_DEFS[activeModeRun.modeKey]) {
+          document.getElementById("headerSub").textContent = `${MODE_DEFS[activeModeRun.modeKey].label} (難易度${activeModeRun.diff})`;
+        } else {
+          document.getElementById("headerSub").textContent = `Stage ${game.stage} - Area ${game.area}/5`;
+        }
       }
       syncBgmForScreen(name === "combat" ? "battle" : (name === "title" || name === "camp") ? "title" : "normal");
       if (window.lucide) lucide.createIcons();
@@ -3013,6 +3133,7 @@
     let sortieLoot = { crystals: 0, sp: 0, weaponIds: [], armorIds: [] };
 
     function enterCamp() {
+      activeModeRun = null;
       const st = getEffectiveStats();
       game.player.hp = st.pMaxHp;
       game.player.mp = st.pMaxMp;
@@ -3076,6 +3197,9 @@
     });
 
     function getSkillCostInfo(sk, lv) {
+      if (sk && sk.id === "c_mp_share") {
+        return { currencyKey: "crystals4", currencyLabel: "雷鳴晶", cost: 100000, useS2: false, useS3: false };
+      }
       const useS5 = (sk.minStage && sk.minStage >= 5) || lv >= 40;
       const useS4 = !useS5 && ((sk.minStage && sk.minStage >= 4) || lv >= 30);
       const useS3 = !useS5 && !useS4 && ((sk.minStage && sk.minStage >= 3) || lv >= 20);
@@ -3108,7 +3232,7 @@
       h_ranged: "🌙", h_solo_brave: "🦁", h_crit_dmg: "💥", h_double: "⚡", h_counter: "✴️",
       h_drain: "🩸", h_boss_slayer: "🐉", h_rush_drive: "🌪️", h_fire_res: "🌋", h_overdrive: "💢",
       h_berserk_ctrl: "🔮", h_eternal: "💫", h_limit_break: "👑", h_swimsuit: "🩱",
-      c_fire_spark: "🔥", c_fire_burst: "💥", c_ice_lance: "💧", c_ice_freeze: "🧊", c_thunder_chain: "🌩️", c_thunder_god: "⚡", c_mp_pool: "🔮", c_magic_pow: "🌑", c_chant_spd: "⚡", c_multi_cast: "🌠", c_aoe_magic: "🌋", c_abyss_overload: "✴️",
+      c_fire_spark: "🔥", c_fire_burst: "💥", c_ice_lance: "💧", c_ice_freeze: "🧊", c_thunder_chain: "🌩️", c_thunder_god: "⚡", c_mp_pool: "🔮", c_magic_pow: "🌑", c_chant_spd: "⚡", c_multi_cast: "🌠", c_aoe_magic: "🌋", c_fire_fever: "🔥", c_abyss_overload: "✴️",
       c_boss_pierce: "🔱", c_berserk_amp: "😈", c_mp_share: "💞", c_aoe_hunt: "☄️", c_range_plus: "🎯", c_arcana_double: "🌠", c_swimsuit: "🩱",
       v_vital: "🛡️", v_swift: "💨", v_magic_ward: "🔮", v_taunt_range: "📣", v_cover: "🪽", v_guard: "🏰", v_fortress: "🔰", v_last_stand: "🧱", v_triumph: "🏆", v_terrain_ward: "🌿", v_thorns: "⚔️", v_regen: "💚", v_bash: "💥", v_aegis: "👑", v_move: "🥾", v_heal_aura: "✨", v_taunt_aoe: "⚜️", v_swimsuit: "🩱",
       s_gale_step: "⚡", s_sonic_boost: "💨", s_spd_to_atk: "👊", s_mach_rush: "🌪️", s_crit_dmg: "💥", s_crit_overkill: "💢",
@@ -3424,7 +3548,18 @@
       const curSum = skills.reduce((s, sk) => s + (levelsObj[sk.id] || 0), 0);
       const maxSum = skills.reduce((s, sk) => s + sk.maxLv, 0);
       const progEl = document.getElementById(progId);
-      if (progEl) progEl.textContent = `強化進捗: ${((curSum / maxSum) * 100).toFixed(1)}% (${curSum}/${maxSum} Lv)`;
+      if (progEl) {
+        let progTxt = `強化進捗: ${((curSum / maxSum) * 100).toFixed(1)}% (${curSum}/${maxSum} Lv)`;
+        if (progId === "skillProgressH") {
+          if (isClariceAllSkillsUnlocked()) {
+            progTxt += " ｜ ✨全開放シナジー解放済";
+          } else {
+            const remLv = HEROINE_SKILLS.filter((sk) => sk.id !== "h_swimsuit").reduce((s, sk) => s + Math.max(0, sk.maxLv - (levelsObj[sk.id] || 0)), 0);
+            progTxt += ` ｜ シナジーまであと${remLv}Lv（水着以外全MAX）`;
+          }
+        }
+        progEl.textContent = progTxt;
+      }
     }
 
     function renderCamp(exprOverride = null) {
@@ -3434,22 +3569,22 @@
       const valUnlocked = pLv("unlock_tank") > 0;
       const scaUnlocked = isScarletUnlocked();
       document.getElementById("campStageBadge").textContent = `Stage ${game.stage} (最大${game.maxStageUnlocked})`;
-      document.getElementById("campPlayerStats").textContent = `詠唱士: HP ${st.pMaxHp} / MP ${st.pMaxMp} / DEF ${st.pDef} / SPD ${st.pSpd} / 移動 ${st.pMove}マス`;
-      document.getElementById("campHeroineStats").textContent = `クラリス: HP ${st.hMaxHp} / ATK ${st.hAtk} / DEF ${st.hDef} / SPD ${st.hSpd}`;
+      document.getElementById("campPlayerStats").textContent = `詠唱士: HP ${formatJpNum(st.pMaxHp)} / MP ${formatJpNum(st.pMaxMp)} / DEF ${formatJpNum(st.pDef)} / SPD ${formatJpNum(st.pSpd)} / 移動 ${st.pMove}マス`;
+      document.getElementById("campHeroineStats").textContent = `クラリス: HP ${formatJpNum(st.hMaxHp)} / ATK ${formatJpNum(st.hAtk)} / DEF ${formatJpNum(st.hDef)} / SPD ${formatJpNum(st.hSpd)}`;
       const celStatsEl = document.getElementById("campCelestiaStats");
       if (celStatsEl) {
         celStatsEl.classList.toggle("hidden", !celUnlocked);
-        celStatsEl.textContent = `セレスティア: HP ${st.cMaxHp} / MP ${st.cMaxMp} / ATK ${st.cAtk} / DEF ${st.cDef}`;
+        celStatsEl.textContent = `セレスティア: HP ${formatJpNum(st.cMaxHp)} / MP ${formatJpNum(st.cMaxMp)} / ATK ${formatJpNum(st.cAtk)} / DEF ${formatJpNum(st.cDef)}`;
       }
       const valStatsEl = document.getElementById("campValeriaStats");
       if (valStatsEl) {
         valStatsEl.classList.toggle("hidden", !valUnlocked);
-        valStatsEl.textContent = `ヴァレリア: HP ${st.vMaxHp} / ATK ${st.vAtk} / DEF ${st.vDef} / 引き付け${getValeriaTauntRange()}マス`;
+        valStatsEl.textContent = `ヴァレリア: HP ${formatJpNum(st.vMaxHp)} / ATK ${formatJpNum(st.vAtk)} / DEF ${formatJpNum(st.vDef)} / 引き付け${getValeriaTauntRange()}マス`;
       }
       const scaStatsEl = document.getElementById("campScarletStats");
       if (scaStatsEl) {
         scaStatsEl.classList.toggle("hidden", !scaUnlocked);
-        scaStatsEl.textContent = `スカーレット: HP ${st.sMaxHp} / ATK ${st.sAtk} / SPD ${st.sSpd} / 移動 ${st.sMove}マス`;
+        scaStatsEl.textContent = `スカーレット: HP ${formatJpNum(st.sMaxHp)} / ATK ${formatJpNum(st.sAtk)} / SPD ${formatJpNum(st.sSpd)} / 移動 ${st.sMove}マス`;
       }
       const tabCBtn = document.getElementById("tabSkillsCBtn");
       if (tabCBtn) tabCBtn.classList.toggle("hidden", !celUnlocked);
@@ -3469,18 +3604,55 @@
       if (activeMeetGirl === "scarlet" && !scaUnlocked) activeMeetGirl = "clarice";
 
       document.getElementById("campWeaponLabel").textContent = `武器: ${st.weapon ? `${st.weapon.name}${st.weapon.plus ? ` +${st.weapon.plus}` : ""}` : "なし"}`;
-      document.getElementById("campGoldVal").textContent = String(game.crystals || 0);
-      document.getElementById("campGold2Val").textContent = String(game.crystals2 || 0);
-      const cg3 = document.getElementById("campGold3Val"); if (cg3) cg3.textContent = String(game.crystals3 || 0);
-      const cg4 = document.getElementById("campGold4Val"); if (cg4) cg4.textContent = String(game.crystals4 || 0);
-      const cg5 = document.getElementById("campGold5Val"); if (cg5) cg5.textContent = String(game.crystals5 || 0);
-      document.getElementById("campSpVal").textContent = String(game.sp || 0);
-      document.getElementById("campApVal").textContent = String(game.ap || 0);
+      document.getElementById("campGoldVal").textContent = formatJpNum(game.crystals || 0);
+      document.getElementById("campGold2Val").textContent = formatJpNum(game.crystals2 || 0);
+      const cg3 = document.getElementById("campGold3Val"); if (cg3) cg3.textContent = formatJpNum(game.crystals3 || 0);
+      const cg4 = document.getElementById("campGold4Val"); if (cg4) cg4.textContent = formatJpNum(game.crystals4 || 0);
+      const cg5 = document.getElementById("campGold5Val"); if (cg5) cg5.textContent = formatJpNum(game.crystals5 || 0);
+      document.getElementById("campSpVal").textContent = formatJpNum(game.sp || 0);
+      document.getElementById("campApVal").textContent = formatJpNum(game.ap || 0);
       const bondParts = [`クラ${bondLv}`];
       if (celUnlocked) bondParts.push(`セレ${getCelestiaBondLv()}`);
       if (valUnlocked) bondParts.push(`ヴァレ${getValeriaBondLv()}`);
       if (scaUnlocked) bondParts.push(`スカ${getScarletBondLv()}`);
       document.getElementById("campBondVal").textContent = (celUnlocked || valUnlocked || scaUnlocked) ? bondParts.join(" / ") : String(bondLv);
+      const curMeetExp = activeMeetGirl === "celestia" ? (game.celestia ? (game.celestia.bondExp || 0) : 0)
+        : activeMeetGirl === "valeria" ? (game.valeria ? (game.valeria.bondExp || 0) : 0)
+        : activeMeetGirl === "scarlet" ? (game.scarlet ? (game.scarlet.bondExp || 0) : 0)
+        : (game.bondExp || 0);
+      const bondPct = Math.min(100, Math.max(0, (curMeetExp / BOND_MAX_EXP) * 100));
+      const bExpTxt = document.getElementById("campBondExpText");
+      const bExpBar = document.getElementById("campBondExpBar");
+      if (bExpTxt) bExpTxt.textContent = `${Math.min(BOND_MAX_EXP, curMeetExp)}/${BOND_MAX_EXP} (${Math.floor(bondPct)}%)`;
+      if (bExpBar) bExpBar.style.width = `${bondPct.toFixed(1)}%`;
+
+      const modePanel = document.getElementById("campModePanel");
+      if (modePanel) {
+        const unlockedModes = [
+          rLv("r_mode_jade") > 0 ? MODE_DEFS.jade : null,
+          rLv("r_mode_crimson") > 0 ? MODE_DEFS.crimson : null,
+          rLv("r_mode_azure") > 0 ? MODE_DEFS.azure : null,
+          rLv("r_mode_violet") > 0 ? MODE_DEFS.violet : null
+        ].filter(Boolean);
+        modePanel.classList.toggle("hidden", unlockedModes.length === 0);
+        if (unlockedModes.length > 0) {
+          const mSel = document.getElementById("modeSelect");
+          const mgSel = document.getElementById("modeGirlSelect");
+          const prevM = mSel.value, prevG = mgSel.value;
+          mSel.innerHTML = "";
+          unlockedModes.forEach((md) => {
+            const opt = new Option(`${md.icon} ${md.label}`, md.key);
+            mSel.appendChild(opt);
+          });
+          if (unlockedModes.some((md) => md.key === prevM)) mSel.value = prevM;
+          mgSel.innerHTML = "";
+          mgSel.appendChild(new Option("クラリス", "clarice"));
+          if (celUnlocked) mgSel.appendChild(new Option("セレスティア", "celestia"));
+          if (valUnlocked) mgSel.appendChild(new Option("ヴァレリア", "valeria"));
+          if (scaUnlocked) mgSel.appendChild(new Option("スカーレット", "scarlet"));
+          if (["clarice", "celestia", "valeria", "scarlet"].includes(prevG)) mgSel.value = prevG;
+        }
+      }
       const showCelMeet = activeMeetGirl === "celestia" && celUnlocked;
       const bLbl = document.getElementById("campBerserkLabel");
       if (bLbl) bLbl.textContent = showCelMeet ? "暴走率(セレ)" : "暴走率";
@@ -3492,11 +3664,11 @@
         const s3 = document.getElementById(`skillTreeC3${ch}`);
         const s4 = document.getElementById(`skillTreeC4${ch}`);
         const s5 = document.getElementById(`skillTreeC5${ch}`);
-        if (s1) s1.textContent = String(game.crystals || 0);
-        if (s2) s2.textContent = String(game.crystals2 || 0);
-        if (s3) s3.textContent = String(game.crystals3 || 0);
-        if (s4) s4.textContent = String(game.crystals4 || 0);
-        if (s5) s5.textContent = String(game.crystals5 || 0);
+        if (s1) s1.textContent = formatJpNum(game.crystals || 0);
+        if (s2) s2.textContent = formatJpNum(game.crystals2 || 0);
+        if (s3) s3.textContent = formatJpNum(game.crystals3 || 0);
+        if (s4) s4.textContent = formatJpNum(game.crystals4 || 0);
+        if (s5) s5.textContent = formatJpNum(game.crystals5 || 0);
       });
 
       const stageSel = document.getElementById("stageSelect");
@@ -5063,7 +5235,11 @@
       const s25Mult = 24.0 * Math.pow(1.68, 4) * 1.65;
       const s35Mult = s25Mult * 128.0;
       const s45Mult = s35Mult * 320.0;
-      const diffMult = isStage1_2 ? 1.65 : isStage1_3 ? 2.35 : isStage1_4 ? 3.15 : isStage2_5 ? s25Mult : isVolcanic ? (24.0 * Math.pow(1.68, areaNum - 1)) : isStage3_1 ? (s25Mult * 4.0) : isStage3_2 ? (s25Mult * 8.0) : isStage3_3 ? (s25Mult * 16.0) : isStage3_4 ? (s25Mult * 32.0) : isStage3_5 ? s35Mult : isStage4_1 ? (s35Mult * 5.0) : isStage4_2 ? (s35Mult * 10.0) : isStage4_3 ? (s35Mult * 20.0) : isStage4_4 ? (s35Mult * 40.0) : isStage4_5 ? s45Mult : isStage5_1 ? (s45Mult * 1.25) : isStage5_2 ? (s45Mult * 2.2) : isStage5_3 ? (s45Mult * 4.0) : isStage5_4 ? (s45Mult * 7.5) : isStage5_5 ? (s45Mult * 18.0) : isAbyssRealm ? (s45Mult * 18.0 * Math.pow(1.45, Math.max(0, game.stage - 5))) : Math.pow(1.85, game.stage - 1) * (1 + (areaNum - 1) * 0.45);
+      let diffMult = isStage1_2 ? 1.65 : isStage1_3 ? 2.35 : isStage1_4 ? 3.15 : isStage2_5 ? s25Mult : isVolcanic ? (24.0 * Math.pow(1.68, areaNum - 1)) : isStage3_1 ? (s25Mult * 4.0) : isStage3_2 ? (s25Mult * 8.0) : isStage3_3 ? (s25Mult * 16.0) : isStage3_4 ? (s25Mult * 32.0) : isStage3_5 ? s35Mult : isStage4_1 ? (s35Mult * 5.0) : isStage4_2 ? (s35Mult * 10.0) : isStage4_3 ? (s35Mult * 20.0) : isStage4_4 ? (s35Mult * 40.0) : isStage4_5 ? s45Mult : isStage5_1 ? (s45Mult * 1.25) : isStage5_2 ? (s45Mult * 2.2) : isStage5_3 ? (s45Mult * 4.0) : isStage5_4 ? (s45Mult * 7.5) : isStage5_5 ? (s45Mult * 18.0) : isAbyssRealm ? (s45Mult * 18.0 * Math.pow(1.45, Math.max(0, game.stage - 5))) : Math.pow(1.85, game.stage - 1) * (1 + (areaNum - 1) * 0.45);
+      if (activeModeRun) {
+        const modeScale = [1.0, 1.0, 2.2, 4.8, 10.0, 22.0][activeModeRun.diff || 1] || 1.0;
+        diffMult *= modeScale;
+      }
 
       const mapIdx = (game.stage + areaNum - 2) % FIELD_MAPS.length;
       const mapTpl = isStage1_1 ? STAGE1_1_MAP : isStage1_2 ? STAGE1_2_MAP : isStage1_3 ? STAGE1_3_MAP : isStage1_4 ? STAGE1_4_MAP : isStage2_1 ? STAGE2_1_MAP : isStage2_2 ? STAGE2_2_MAP : isStage2_3 ? STAGE2_3_MAP : isStage2_4 ? STAGE2_4_MAP : isStage2_5 ? STAGE2_5_MAP : isStage3_1 ? STAGE3_1_MAP : isStage3_2 ? STAGE3_2_MAP : isStage3_3 ? STAGE3_3_MAP : isStage3_4 ? STAGE3_4_MAP : isStage3_5 ? STAGE3_5_MAP : isStage4_1 ? STAGE4_1_MAP : isStage4_2 ? STAGE4_2_MAP : isStage4_3 ? STAGE4_3_MAP : isStage4_4 ? STAGE4_4_MAP : isStage4_5 ? STAGE4_5_MAP : isStage5_1 ? STAGE5_1_MAP : isStage5_2 ? STAGE5_2_MAP : isStage5_3 ? STAGE5_3_MAP : isStage5_4 ? STAGE5_4_MAP : isStage5_5 ? STAGE5_5_MAP : FIELD_MAPS[mapIdx];
@@ -5293,9 +5469,11 @@
         reinforceExhaustedLogged: false,
         playerMoved: false,
         isAnimating: false,
+        heroineDisabled: !!(activeModeRun && activeModeRun.girl !== "clarice"),
         player: { x: pStart.x, y: pStart.y, vx: pStart.x, vy: pStart.y },
-        heroine: { x: hStart.x, y: hStart.y, vx: hStart.x, vy: hStart.y },
+        heroine: (activeModeRun && activeModeRun.girl !== "clarice") ? { x: -99, y: -99, vx: -99, vy: -99 } : { x: hStart.x, y: hStart.y, vx: hStart.x, vy: hStart.y },
         allyMage: (() => {
+          if (activeModeRun && activeModeRun.girl !== "celestia") return null;
           if (pLv("unlock_ally") <= 0) return null;
           const cOffsets = [[-1, 0], [0, 1], [1, 0], [0, -1], [-1, 1], [1, 1], [-1, -1], [1, -1]];
           for (const [dx, dy] of cOffsets) {
@@ -5309,6 +5487,7 @@
         enemies,
         tiles,
         allyTank: (() => {
+          if (activeModeRun && activeModeRun.girl !== "valeria") return null;
           if (pLv("unlock_tank") <= 0) return null;
           const vOffsets = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
           for (const [dx, dy] of vOffsets) {
@@ -5320,6 +5499,7 @@
           return { x: pStart.x, y: pStart.y, vx: pStart.x, vy: pStart.y, name: "ヴァレリア" };
         })(),
         allyBrawler: (() => {
+          if (activeModeRun && activeModeRun.girl !== "scarlet") return null;
           if (!isScarletUnlocked()) return null;
           const sOffsets = [[0, 1], [1, 0], [0, -1], [-1, 0], [1, -1], [-1, -1], [1, 1], [-1, 1]];
           for (const [dx, dy] of sOffsets) {
@@ -6325,6 +6505,7 @@
         if (game.heroine.down || game.heroine.hp <= 0) hTags.push('<span class="px-1.5 py-0.2 rounded bg-rose-700 text-white text-[9px] font-bold">ダウン中</span>');
         if (game.heroine.isBerserk) hTags.push('<span class="px-1.5 py-0.2 rounded bg-rose-500 text-white text-[9px] font-bold animate-pulse">暴走</span>');
         if (gridState.heroineBuffTurns > 0) hTags.push(`<span class="px-1.5 py-0.2 rounded bg-amber-500/30 text-amber-200 text-[9px]">鼓舞+${Math.round((gridState.heroineAtkBuff||0)*100)}%${(gridState.heroineDefBuff||0)>0?`/DEF+${Math.round(gridState.heroineDefBuff*100)}%`:""}(${gridState.heroineBuffTurns}T)</span>`);
+        if (gridState.heroineSynBuffTurns > 0) hTags.push(`<span class="px-1.5 py-0.2 rounded bg-pink-500/35 text-pink-200 text-[9px] font-bold">✨シナジー+${Math.round((gridState.heroineSynAtkBuff||0)*100)}%(${gridState.heroineSynBuffTurns}T)</span>`);
 
         let cards = `
           <div class="glass-panel rounded-xl px-3 py-2 border border-sky-500/35 space-y-1">
@@ -6445,6 +6626,7 @@
           </div>
           <div class="text-[11px] text-rose-300 font-semibold">暴走率: ${getBerserkRate()}%</div>
           ${gridState.heroineBuffTurns > 0 ? `<div class="text-[11px] text-amber-300 font-bold">📣 鼓舞バフ: ATK +${Math.round(gridState.heroineAtkBuff * 100)}%${(gridState.heroineDefBuff||0)>0?` / DEF +${Math.round(gridState.heroineDefBuff * 100)}%`:""} (残${gridState.heroineBuffTurns}T)</div>` : ""}
+          ${gridState.heroineSynBuffTurns > 0 ? `<div class="text-[11px] text-pink-300 font-bold">✨ 全開放シナジー: ATK +${Math.round((gridState.heroineSynAtkBuff||0) * 100)}%${(gridState.heroineSynDefBuff||0)>0?` / DEF +${Math.round(gridState.heroineSynDefBuff * 100)}%`:""} (残${gridState.heroineSynBuffTurns}T)</div>` : ""}
         `;
         if (cmdsEl) cmdsEl.classList.add("hidden");
       } else if (kind === "enemy" && enemy) {
@@ -6458,6 +6640,7 @@
         if (enemy.reflectMagic) tags.push("🔮完全魔法反射");
         if (enemy.reflectPhys) tags.push("🛡️完全物理反射");
         if (enemy.debuffTurns > 0) tags.push(`🌀弱体+${Math.round((enemy.defDebuff || 0) * 100)}%${(enemy.atkDebuff||0)>0?`/ATK-${Math.round(enemy.atkDebuff*100)}%`:""}(${enemy.debuffTurns}T)`);
+        if (enemy.synDebuffTurns > 0) tags.push(`✨シナジー弱体+${Math.round((enemy.synDefDebuff || 0) * 100)}%${(enemy.synAtkDebuff||0)>0?`/ATK-${Math.round(enemy.synAtkDebuff*100)}%`:""}(${enemy.synDebuffTurns}T)`);
         statsEl.innerHTML = `
           <div>
             <div class="flex justify-between text-[11px] font-bold text-rose-300"><span>HP</span><span>${enemy.hp} / ${enemy.maxHp}</span></div>
@@ -6864,7 +7047,7 @@
           return;
         }
         const debuffMp = getStageMpCost(3);
-        if (game.player.mp < debuffMp) {
+        if (!trySpendPlayerMp(debuffMp)) {
           notifyMpDepleted("詠唱士（重圧の言霊）", debuffMp);
           gridState.mode = "idle";
           renderGrid();
@@ -6873,8 +7056,7 @@
         gridState.isAnimating = true;
         try {
           const check = await runSkillCheck("重圧の言霊（盤上）");
-          game.player.mp -= debuffMp;
-          gridState.mode = "idle";
+                    gridState.mode = "idle";
           if (check === "MISS") {
             addGridLog("重圧の言霊の詠唱に失敗した…");
           } else {
@@ -6906,7 +7088,7 @@
       }
 
       const mpCost = getStageMpCost((mode === "thunder") ? 140 : (mode === "fire") ? 120 : 90);
-      if (game.player.mp < mpCost) {
+      if (!trySpendPlayerMp(mpCost)) {
         addGridLog("MPが足りません！");
         gridState.mode = "idle";
         renderGrid();
@@ -6957,7 +7139,7 @@
         type: "popup",
         x: gx * TILE_PX + TILE_PX / 2 + (Math.random() * 12 - 6),
         y: gy * TILE_PX - 2,
-        text: typeof amount === "string" ? amount : (isHeal ? `+${amount}` : `-${amount}`),
+        text: typeof amount === "string" ? amount : (isHeal ? `+${formatJpNum(amount)}` : `-${formatJpNum(amount)}`),
         color: isHeal ? "#4ade80" : "#ff2e4c",
         life: 52
       });
@@ -7193,6 +7375,18 @@
           }
         }
       }
+      if (gridState.heroineSynBuffTurns > 0) {
+        if (gridState.heroineSynBuffFresh) {
+          gridState.heroineSynBuffFresh = false;
+        } else {
+          gridState.heroineSynBuffTurns -= 1;
+          if (gridState.heroineSynBuffTurns <= 0) {
+            gridState.heroineSynAtkBuff = 0;
+            gridState.heroineSynDefBuff = 0;
+            addGridLog("✨ クラリスの全開放シナジー効果が切れた。");
+          }
+        }
+      }
       for (const en of gridState.enemies) {
         if (en.debuffTurns > 0) {
           if (en.debuffFresh) {
@@ -7202,6 +7396,17 @@
             if (en.debuffTurns <= 0) {
               en.defDebuff = 0;
               en.atkDebuff = 0;
+            }
+          }
+        }
+        if (en.synDebuffTurns > 0) {
+          if (en.synDebuffFresh) {
+            en.synDebuffFresh = false;
+          } else {
+            en.synDebuffTurns -= 1;
+            if (en.synDebuffTurns <= 0) {
+              en.synDefDebuff = 0;
+              en.synAtkDebuff = 0;
             }
           }
         }
@@ -7400,9 +7605,9 @@
         for (const actor of fieldActors) {
           if (actor.type === "clarice") {
         // 1. Heroine AI (Incapacitated if HP <= 0 and not adjacent/joined with Protagonist)
-        const clariceDownOnField = game.heroine.hp <= 0 && manhattan(gridState.player, gridState.heroine) > 1;
-        if (clariceDownOnField) {
-          addGridLog("💀 クラリスは戦闘不能で動けない！（回復詠唱で蘇生させよう）");
+        const clariceDownOnField = !!(gridState.heroineDisabled || game.heroine.down || game.heroine.hp <= 0);
+        if (clariceDownOnField && !gridState.heroineDisabled) {
+          addGridLog("💀 クラリスは戦闘不能で動けない！（蘇生魔法で復活させよう）");
         }
         if (living.length > 0 && !clariceDownOnField) {
           // Optional ranged skill attack if learned with dramatic beam & slash FX!
@@ -7411,7 +7616,16 @@
           rangedCands.sort((a, b) => ((b.reflectMagic ? 1 : 0) - (a.reflectMagic ? 1 : 0)) || (manhattan(gridState.heroine, a) - manhattan(gridState.heroine, b)));
           if (hLv("h_ranged") > 0 && rangedCands.length > 0 && Math.random() < Math.min(0.95, hLv("h_ranged") * 0.15)) {
             const target = rangedCands[0];
-            const rdmg = Math.round(st.hAtk * 0.95 * (1 + (gridState.heroineAtkBuff || 0)) * (1 + (target.defDebuff || 0)));
+            let synFieldNote = "";
+            if (isClariceAllSkillsUnlocked()) {
+              const synP = getClariceSynergyParams();
+              gridState.heroineSynAtkBuff = Math.min(synP.atkAdd * 2, (gridState.heroineSynAtkBuff || 0) + synP.atkAdd);
+              if (synP.defAdd > 0) gridState.heroineSynDefBuff = Math.min(synP.defAdd * 2, (gridState.heroineSynDefBuff || 0) + synP.defAdd);
+              gridState.heroineSynBuffTurns = synP.dur;
+              gridState.heroineSynBuffFresh = true;
+              synFieldNote = ` [✨シナジーATK+${Math.round(gridState.heroineSynAtkBuff * 100)}%]`;
+            }
+            const rdmg = Math.round(st.hAtk * 0.95 * (1 + (gridState.heroineAtkBuff || 0) + (gridState.heroineSynAtkBuff || 0)) * (1 + (target.defDebuff || 0) + (target.synDefDebuff || 0)));
             const tx = target.x * TILE_PX + TILE_PX / 2, ty = target.y * TILE_PX + TILE_PX / 2;
             gridState.fieldFx.push({ type: "phys_fx", x: tx, y: ty, variant: Math.floor(Math.random() * 4), size: 58, life: 22, maxLife: 22 });
             gridState.shake = Math.max(gridState.shake || 0, 12);
@@ -7428,8 +7642,16 @@
               addGridLog(`🛡️ ${target.name} の完全物理反射！クラリスに ${refDmg} ダメージが跳ね返った！`);
             } else {
               target.hp = Math.max(0, target.hp - rdmg);
+              if (isClariceAllSkillsUnlocked() && target.hp > 0) {
+                const synP = getClariceSynergyParams();
+                target.synDefDebuff = Math.min(synP.defDebAdd * 2, (target.synDefDebuff || 0) + synP.defDebAdd);
+                if (synP.atkDebAdd > 0) target.synAtkDebuff = Math.min(0.65, (target.synAtkDebuff || 0) + synP.atkDebAdd);
+                target.synDebuffTurns = synP.dur;
+                target.synDebuffFresh = true;
+                synFieldNote += ` [🌀シナジー弱体+${Math.round(target.synDefDebuff * 100)}%]`;
+              }
               spawnFieldDamagePopup(target.x, target.y, rdmg);
-              addGridLog(`✨ クラリスの遠距離魔斬！${target.name} に ${rdmg} ダメージ！`);
+              addGridLog(`✨ クラリスの遠距離魔斬！${target.name} に ${rdmg} ダメージ！${synFieldNote}`);
               if (target.hp === 0) handleFieldEnemyDefeated(target, "クラリスの遠距離魔斬");
             }
             playBattleSfx("crit");
@@ -7494,7 +7716,14 @@
           if (manhattan(gridState.heroine, targetPos) > 1 || (pLv("auto_march") > 0 && !game.heroine.isBerserk)) {
             const blocked = new Set([`${gridState.player.x},${gridState.player.y}`, ...living.map((e) => `${e.x},${e.y}`)]);
             if (celAliveField && targetPos !== gridState.allyMage) blocked.add(`${gridState.allyMage.x},${gridState.allyMage.y}`);
-            const step = findNextStepBFS(gridState.heroine.x, gridState.heroine.y, targetPos.x, targetPos.y, hMove, !st.fireRes, blocked);
+            const safeBlockedC = new Set(blocked);
+            if (!game.heroine.isBerserk) {
+              living.filter((e) => e.reflectPhys).forEach((re) => {
+                [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx, dy]) => safeBlockedC.add(`${re.x + dx},${re.y + dy}`));
+              });
+            }
+            const step = (!game.heroine.isBerserk ? findNextStepBFS(gridState.heroine.x, gridState.heroine.y, targetPos.x, targetPos.y, hMove, !st.fireRes, safeBlockedC) : null)
+              || findNextStepBFS(gridState.heroine.x, gridState.heroine.y, targetPos.x, targetPos.y, hMove, !st.fireRes, blocked);
             if (step) {
               await animateUnitMove(gridState.heroine, step.x, step.y, 240);
               openChestAt(step.x, step.y);
@@ -7708,17 +7937,25 @@
                     const hitList = aoeR > 0 ? gridState.enemies.filter((e) => e.hp > 0 && (isBerserkCel || !e.reflectMagic) && manhattan(tgt, e) <= aoeR) : [tgt];
                     const elemPick = turnElemPick;
                     if (elemPick.elem === "fire") {
-                      for (let fdy = -1; fdy <= 1; fdy++) {
-                        for (let fdx = -1; fdx <= 1; fdx++) {
+                      const feverLv = cLv("c_fire_fever");
+                      const burnR = Math.max(1, aoeR) + feverLv * 2;
+                      const burnTurns = 3 + feverLv * 3;
+                      for (let fdy = -burnR; fdy <= burnR; fdy++) {
+                        for (let fdx = -burnR; fdx <= burnR; fdx++) {
+                          if (Math.abs(fdx) + Math.abs(fdy) > burnR + 1 && feverLv > 0) continue;
                           const fnx = tgt.x + fdx, fny = tgt.y + fdy;
                           if (fnx < 0 || fnx >= GRID_COLS || fny < 0 || fny >= GRID_ROWS) continue;
                           const fnt = gridState.tiles[fny][fnx];
                           if (fnt.terrain !== "wall" && fnt.terrain !== "void" && fnt.terrain !== "water" && fnt.terrain !== "frozen_water") {
                             fnt.elem = "fire";
-                            fnt.turns = 3;
+                            fnt.turns = Math.max(fnt.turns || 0, burnTurns);
+                            if (Math.abs(fdx) <= Math.max(1, aoeR) && Math.abs(fdy) <= Math.max(1, aoeR)) {
+                              gridState.fieldFx.push({ type: "fire_burst", x: fnx * TILE_PX + TILE_PX / 2, y: fny * TILE_PX + TILE_PX / 2, size: 54, life: 24, maxLife: 24 });
+                            }
                           }
                         }
                       }
+                      if (feverLv > 0 && s === 0) addGridLog(`🔥 炎上フィーバー(Lv.${feverLv})！周囲${burnR}マスが${burnTurns}ターンの炎の海と化した！`);
                     }
                     hitList.forEach((hEn) => {
                       const bossM = hEn.isBoss ? (0.09 * (1 + cLv("c_boss_pierce") * 0.06 + cLv("c_abyss_overload") * 0.08)) : 1.0;
@@ -7946,7 +8183,7 @@
               let totalAoeDmg = 0;
               let hitCnt = 0;
               for (const en of tauntedEnemies) {
-                if (en.hp <= 0) continue;
+                if (en.hp <= 0 || en.reflectPhys) continue;
                 if (tryEnemyEvade(en)) {
                   spawnFieldDamagePopup(en.x, en.y, "DODGE");
                   addGridLog(`💨 ${en.name} は聖盾断罪陣を回避した！`);
@@ -8003,19 +8240,27 @@
               const livingForSca = gridState.enemies.filter((e) => e.hp > 0);
               if (livingForSca.length === 0) break;
               const physTargetsS = livingForSca.filter((e) => !e.reflectPhys);
-              const targetPoolS = physTargetsS.length > 0 ? physTargetsS : livingForSca;
-              targetPoolS.sort((a, b) => manhattan(ab, a) - manhattan(ab, b));
-              const nearestS = targetPoolS[0];
+              if (physTargetsS.length === 0) {
+                if (scaChain === 0) addGridLog("🛡️ スカーレットは完全物理反射を見抜き、突撃を控えて待機した！");
+                break;
+              }
+              physTargetsS.sort((a, b) => manhattan(ab, a) - manhattan(ab, b));
+              const nearestS = physTargetsS[0];
               if (manhattan(ab, nearestS) > 1) {
                 const blockedS = new Set([
                   `${gridState.player.x},${gridState.player.y}`,
                   `${gridState.heroine.x},${gridState.heroine.y}`,
                   ...(gridState.allyMage ? [`${gridState.allyMage.x},${gridState.allyMage.y}`] : []),
                   ...(gridState.allyTank ? [`${gridState.allyTank.x},${gridState.allyTank.y}`] : []),
-              ...(gridState.allyBrawler ? [`${gridState.allyBrawler.x},${gridState.allyBrawler.y}`] : []),
+                  ...(gridState.allyBrawler ? [`${gridState.allyBrawler.x},${gridState.allyBrawler.y}`] : []),
                   ...livingForSca.map((e) => `${e.x},${e.y}`)
                 ]);
-                const stepS = findNextStepBFS(ab.x, ab.y, nearestS.x, nearestS.y, st.sMove, !st.fireRes, blockedS);
+                const safeBlockedS = new Set(blockedS);
+                livingForSca.filter((e) => e.reflectPhys).forEach((re) => {
+                  [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx, dy]) => safeBlockedS.add(`${re.x + dx},${re.y + dy}`));
+                });
+                const stepS = findNextStepBFS(ab.x, ab.y, nearestS.x, nearestS.y, st.sMove, !st.fireRes, safeBlockedS)
+                  || findNextStepBFS(ab.x, ab.y, nearestS.x, nearestS.y, st.sMove, !st.fireRes, blockedS);
                 if (stepS && (stepS.x !== ab.x || stepS.y !== ab.y)) {
                   ab.facing = stepS.x < ab.x ? -1 : stepS.x > ab.x ? 1 : (ab.facing || 1);
                   await animateUnitMove(ab, stepS.x, stepS.y, 160);
@@ -8045,20 +8290,20 @@
                   killedS = true;
                   gridState.fieldFx.push({ type: "phys_fx", x: ex, y: ey, variant: Math.floor(Math.random() * 4), size: 68, life: 24, maxLife: 24 });
                   spawnFieldSparks(ex, ey, "#f97316", 65);
-                  spawnFieldDamagePopup(adjEnS.x, adjEnS.y, `パイル即死(${gridState.pileBunkerKills}/4)!`, true);
+                  spawnFieldDamagePopup(adjEnS.x, adjEnS.y, `パイルバンカー即死(${gridState.pileBunkerKills}/4)!`, true);
                   playBattleSfx("crit");
                   addGridLog(`💥 スカーレットの必殺技【パイルバンカー】炸裂！${adjEnS.name} を一撃で粉砕した！（即死 ${gridState.pileBunkerKills}/4）`);
                   handleFieldEnemyDefeated(adjEnS, "スカーレット");
                 } else {
                   const isCritS = Math.random() * 100 < st.sCrit;
-                  const sCritMult = 2.50 + sLv("s_crit_dmg") * 0.25 + sLv("s_crit_overkill") * 0.40;
+                  const sCritMult = (2.50 + sLv("s_crit_dmg") * 0.25 + sLv("s_crit_overkill") * 0.40) * (hasGirlMode("scarlet", "violet") ? 5 : 1);
                   const sBossM = adjEnS.isBoss ? (1 + sLv("s_boss_breaker") * 0.18) : 1.0;
                   const sPileMult = adjEnS.isBoss ? (3.5 + sLv("s_boss_breaker") * 0.15) : 3.5;
                   const sDmg = Math.max(1, Math.round(st.sAtk * (isPile ? sPileMult : 1.0) * physRes * buffM * chainM * sBossM * (isCritS ? sCritMult : 1.0)));
                   adjEnS.hp = Math.max(0, adjEnS.hp - sDmg);
                   gridState.fieldFx.push({ type: "phys_fx", x: ex, y: ey, variant: Math.floor(Math.random() * 4), size: isPile ? 64 : 52, life: 20, maxLife: 20 });
                   spawnFieldSparks(ex, ey, isPile ? "#f97316" : "#fb923c", isPile ? 50 : 28);
-                  spawnFieldDamagePopup(adjEnS.x, adjEnS.y, isPile ? `パイル-${sDmg}` : sDmg);
+                  spawnFieldDamagePopup(adjEnS.x, adjEnS.y, isPile ? `パイルバンカー-${formatJpNum(sDmg)}` : sDmg);
                   playBattleSfx(isPile || isCritS ? "crit" : "slash");
                   addGridLog(`${isPile ? "💥 スカーレットのパイルバンカー！" : "🥊 スカーレットの疾風連撃！"}${adjEnS.name} に ${sDmg} ダメージ！`);
                   if (sLv("s_blood_rush") > 0 && game.scarlet.hp > 0) {
@@ -8612,7 +8857,7 @@
         game.ap = (game.ap || 0) + 1;
 
         const wisMult = (1 + pLv("wisdom_crys") * 0.2) * calcStageCrystalsMult();
-        const gainedSp = game.stage >= 2 ? (game.area === 5 ? 3 : 2) : (game.area === 5 ? 2 : 1);
+        const gainedSp = calcSpGain(game.stage >= 2 ? (game.area === 5 ? 3 : 2) : (game.area === 5 ? 2 : 1));
         game.sp += gainedSp;
         let rewardHtml = "";
         if (game.stage >= 5) {
@@ -8666,6 +8911,24 @@
           showPachinkoClear(`STAGE ${game.stage} - AREA ${curArea}/5 CLEAR!!`).then(() => {
             showResultOrAuto(`Area ${curArea}/5 クリア！`, `${rewardHtml}${game.heroine.isBerserk ? '<p class="text-rose-400 font-bold">※クラリスは暴走状態のまま次の面へ進みます！</p>' : ''}`, () => startGridStage(nextArea), `🏁 Area ${curArea}/5 クリア！`);
           });
+        } else if (activeModeRun && MODE_DEFS[activeModeRun.modeKey]) {
+          const run = activeModeRun;
+          const md = MODE_DEFS[run.modeKey];
+          if (!reincState.modeDiffCleared[run.girl]) reincState.modeDiffCleared[run.girl] = {};
+          reincState.modeDiffCleared[run.girl][run.modeKey] = Math.max(reincState.modeDiffCleared[run.girl][run.modeKey] || 0, run.diff);
+          let unlockHtml = "";
+          if (run.diff >= 5) {
+            if (!reincState.modesCleared[run.girl]) reincState.modesCleared[run.girl] = {};
+            reincState.modesCleared[run.girl][run.modeKey] = true;
+            const gName = run.girl === "celestia" ? "セレスティア" : run.girl === "valeria" ? "ヴァレリア" : run.girl === "scarlet" ? "スカーレット" : "クラリス";
+            unlockHtml = `<p class="text-fuchsia-300 font-extrabold mt-1">🌟 ${gName} が【${md.name}】（${md.bonusDesc}）を発動・永続覚醒！</p>`;
+          } else {
+            unlockHtml = `<p class="text-amber-300 font-bold mt-1">難易度5をクリアすると【${md.name}】が永続発動します！</p>`;
+          }
+          saveReincState();
+          showPachinkoClear(`${md.label} DIFF ${run.diff} CLEAR!!`).then(() => {
+            showResultOrAuto(`${md.label} 難易度${run.diff} 制覇！`, `<p>2人出撃チャレンジを突破しました！</p>${rewardHtml}${unlockHtml}`, () => enterCamp(), `✨ ${md.label}(難易度${run.diff}) 制覇！`);
+          });
         } else {
           showPachinkoClear(`STAGE ${game.stage} COMPLETE!!`).then(() => {
             showResultOrAuto(`Stage ${game.stage} 制覇！！`, `<p>ステージボスを撃破しました！</p>${rewardHtml}`, () => enterCamp(), `🏆 Stage ${game.stage} 制覇！！`);
@@ -8676,11 +8939,11 @@
 
       // Check Berserk Heroine adjacent to Protagonist or Celestia
       const distHP = manhattan(gridState.player, gridState.heroine);
-      if (game.heroine.isBerserk && distHP <= 1) {
+      if (!gridState.heroineDisabled && !game.heroine.down && game.heroine.hp > 0 && game.heroine.isBerserk && distHP <= 1) {
         startBerserkBattle();
         return true;
       }
-      if (game.heroine.isBerserk && gridState.allyMage && game.celestia && !game.celestia.down && game.celestia.hp > 0 && manhattan(gridState.heroine, gridState.allyMage) <= 1) {
+      if (!gridState.heroineDisabled && !game.heroine.down && game.heroine.hp > 0 && game.heroine.isBerserk && gridState.allyMage && game.celestia && !game.celestia.down && game.celestia.hp > 0 && manhattan(gridState.heroine, gridState.allyMage) <= 1) {
         startClariceVsCelestiaBattle();
         return true;
       }
@@ -8690,7 +8953,7 @@
         startCombat(adjPlayer, "player", distHP);
         return true;
       }
-      const adjHeroine = game.heroine.hp > 0 ? living.find((e) => manhattan(gridState.heroine, e) <= 1) : null;
+      const adjHeroine = (!gridState.heroineDisabled && !game.heroine.down && game.heroine.hp > 0) ? living.find((e) => manhattan(gridState.heroine, e) <= 1) : null;
       if (adjHeroine) {
         startCombat(adjHeroine, "heroine", distHP);
         return true;
@@ -8983,6 +9246,14 @@
         valeriaDefBuff: (gridState && gridState.valeriaBuffTurns > 0) ? (gridState.valeriaDefBuff || 0) : 0,
         defDebuff: (enemy.debuffTurns > 0) ? (enemy.defDebuff || 0) : 0,
         atkDebuff: (enemy.debuffTurns > 0) ? (enemy.atkDebuff || 0) : 0,
+        synAtkBuff: (!isCelBattle && !isValBattle && !isScaBattle && gridState && gridState.heroineSynBuffTurns > 0) ? (gridState.heroineSynAtkBuff || 0) : 0,
+        synDefBuff: (!isCelBattle && !isValBattle && !isScaBattle && gridState && gridState.heroineSynBuffTurns > 0) ? (gridState.heroineSynDefBuff || 0) : 0,
+        synAtkTurns: (!isCelBattle && !isValBattle && !isScaBattle && gridState && gridState.heroineSynBuffTurns > 0) ? gridState.heroineSynBuffTurns : 0,
+        synAtkFresh: false,
+        synDefDebuff: (enemy.synDebuffTurns > 0) ? (enemy.synDefDebuff || 0) : 0,
+        synAtkDebuff: (enemy.synDebuffTurns > 0) ? (enemy.synAtkDebuff || 0) : 0,
+        synDefTurns: (enemy.synDebuffTurns > 0) ? enemy.synDebuffTurns : 0,
+        synDefFresh: false,
         logs: [
           (companionEnemy ? `⚠️ ${enemy.name} と ${companionEnemy.name} の2体が同時に現れた！` : "") +
           (autoJoined
@@ -9469,9 +9740,8 @@
             renderCombatUI();
           } else if (cmdId === "heal_self" || cmdId === "heal_girl" || cmdId === "heal_celestia" || cmdId === "heal_valeria" || cmdId === "heal_scarlet") {
             const healMp = getStageMpCost(10);
-            if (game.player.mp < healMp) { combatState.logs.unshift(`MP不足（MP${healMp}必要）！`); }
+            if (!trySpendPlayerMp(healMp)) { combatState.logs.unshift(`MP不足（MP${healMp}必要）！`); }
             else {
-              game.player.mp -= healMp;
               const title = cmdId === "heal_self" ? "回復詠唱（自分）" : (cmdId === "heal_celestia" ? "回復詠唱（セレスティア）" : cmdId === "heal_valeria" ? "回復詠唱（ヴァレリア）" : cmdId === "heal_scarlet" ? "回復詠唱（スカーレット）" : "回復詠唱（クラリス）");
               const res = await runSkillCheck(title, 1, 1);
               if (res === "MISS") {
@@ -9707,9 +9977,31 @@
                 battleFx.activeEnemyIdx = tIdx;
                 await sleepMs(140 * getBattleDurMult());
                 const bossMult = tEn.isBoss ? (1 + hLv("h_boss_slayer") * 0.15) : 1.0;
+                const synUnlocked = isClariceAllSkillsUnlocked();
+                const synP = synUnlocked ? getClariceSynergyParams() : null;
+                if (synUnlocked && sIdx === 0) {
+                  const prevSynAtk = combatState.synAtkBuff || 0;
+                  combatState.synAtkBuff = Math.min(synP.atkAdd * 2, prevSynAtk + synP.atkAdd);
+                  if (synP.defAdd > 0) combatState.synDefBuff = Math.min(synP.defAdd * 2, (combatState.synDefBuff || 0) + synP.defAdd);
+                  combatState.synAtkTurns = synP.dur;
+                  combatState.synAtkFresh = true;
+                  if (gridState) {
+                    gridState.heroineSynAtkBuff = combatState.synAtkBuff;
+                    gridState.heroineSynDefBuff = combatState.synDefBuff || 0;
+                    gridState.heroineSynBuffTurns = synP.dur;
+                    gridState.heroineSynBuffFresh = true;
+                  }
+                  if (combatState.synAtkBuff > prevSynAtk) {
+                    spawnPopup("ally", `シナジーATK+${Math.round(combatState.synAtkBuff * 100)}%`, "#f472b6");
+                    combatState.logs.unshift(`✨ クラリス全開放シナジー発動！ATK+${Math.round(combatState.synAtkBuff * 100)}%${(combatState.synDefBuff || 0) > 0 ? ` / DEF+${Math.round(combatState.synDefBuff * 100)}%` : ""}（${synP.dur}T・別枠）`);
+                  }
+                }
+                const effCritMult = critMult * (hasGirlMode("clarice", "violet") ? 5 : 1);
                 const isCrit = Math.random() * 100 < st.hCrit;
                 const physRes = tEn.physRes || 1.0;
-                const dmg = Math.max(1, Math.round(st.hAtk * soloMult * bossMult * firstMult * physRes * (1 + combatState.atkBuff) * (1 + combatState.defDebuff) * (isCrit ? critMult : 1)));
+                const totAtkBuff = 1 + (combatState.atkBuff || 0) + (combatState.synAtkBuff || 0);
+                const totDefDeb = 1 + (combatState.defDebuff || 0) + (tEn.synDefDebuff || combatState.synDefDebuff || 0);
+                const dmg = Math.max(1, Math.round(st.hAtk * soloMult * bossMult * firstMult * physRes * totAtkBuff * totDefDeb * (isCrit ? effCritMult : 1)));
                 if (tryEnemyEvade(tEn)) {
                   spawnPopup("enemy", "DODGE!", "#cbd5e1", tIdx);
                   combatState.logs.unshift(`💨 ${tEn.name} はクラリスの攻撃を回避した！`);
@@ -9722,6 +10014,21 @@
                   if (game.heroine.hp <= 0) { game.heroine.down = true; combatState.heroinePresent = false; }
                 } else {
                   tEn.hp = Math.max(0, tEn.hp - dmg);
+                  if (synUnlocked) {
+                    const prevSynDeb = tEn.synDefDebuff || 0;
+                    tEn.synDefDebuff = Math.min(synP.defDebAdd * 2, prevSynDeb + synP.defDebAdd);
+                    if (synP.atkDebAdd > 0) tEn.synAtkDebuff = Math.min(0.65, (tEn.synAtkDebuff || 0) + synP.atkDebAdd);
+                    tEn.synDebuffTurns = synP.dur;
+                    tEn.synDebuffFresh = true;
+                    combatState.synDefDebuff = tEn.synDefDebuff;
+                    combatState.synAtkDebuff = tEn.synAtkDebuff || 0;
+                    combatState.synDefTurns = synP.dur;
+                    combatState.synDefFresh = true;
+                    if (tEn.hp > 0 && tEn.synDefDebuff > prevSynDeb) {
+                      spawnPopup("enemy", `シナジー弱体+${Math.round(tEn.synDefDebuff * 100)}%`, "#e879f9", tIdx);
+                      combatState.logs.unshift(`🌀 クラリス全開放シナジー！${tEn.name} に被ダメ+${Math.round(tEn.synDefDebuff * 100)}%${(tEn.synAtkDebuff || 0) > 0 ? ` / ATK-${Math.round(tEn.synAtkDebuff * 100)}%` : ""}（${synP.dur}T・別枠）`);
+                    }
+                  }
                   if (hLv("h_drain") > 0) {
                     const drain = Math.max(1, Math.round(dmg * hLv("h_drain") * 0.02));
                     game.heroine.hp = Math.min(st.hMaxHp, game.heroine.hp + drain);
@@ -9773,9 +10080,9 @@
           const pDmgRed = isMagicEnemy
             ? (1 - Math.min(0.75, pLv("p_mdef") * 0.025))
             : (1 - Math.min(0.75, pLv("barrier_chant") * 0.025));
-          const effEnAtk = Math.max(1, Math.round(en.atk * (1 - (combatState.atkDebuff || 0))));
+          const effEnAtk = Math.max(1, Math.round(en.atk * Math.max(0.2, 1 - (combatState.atkDebuff || 0) - (en.synAtkDebuff || combatState.synAtkDebuff || 0))));
           const cDefB = Math.round(st.cDef * (1 + (combatState.defBuff || 0)));
-          const hDefB = Math.round(st.hDef * (1 + (combatState.defBuff || 0)));
+          const hDefB = Math.round(st.hDef * (1 + (combatState.defBuff || 0) + (combatState.synDefBuff || 0)));
           const pDefB = Math.round(st.pDef * (1 + (combatState.defBuff || 0)));
           const cDefMagCut = isMagicEnemy ? getDefMagicCut(cDefB, effEnAtk) : 1.0;
           const hDefMagCut = isMagicEnemy ? getDefMagicCut(hDefB, effEnAtk) : 1.0;
@@ -9838,8 +10145,8 @@
             if (game.valeria.hp > 0 && en.hp > 0 && !en.reflectPhys && vLv("v_thorns") > 0) {
               const thDmg = Math.max(1, Math.round(stValB.vDef * (0.05 + vLv("v_thorns") * 0.0125)));
               en.hp = Math.max(0, en.hp - thDmg);
-              spawnPopup("enemy", `棘反撃 -${thDmg}`, "#a5b4fc", enIdx);
-              combatState.logs.unshift(`⚔️ 割り込み聖盾の棘反撃！${en.name} に ${thDmg} ダメージ！`);
+              spawnPopup("enemy", `聖棘断罪 -${formatJpNum(thDmg)}`, "#a5b4fc", enIdx);
+              combatState.logs.unshift(`⚔️ 割り込み蒼銀の聖棘反撃【イージス・リトリビューション】！${en.name} に ${thDmg} ダメージ！`);
             }
             if (game.valeria.hp > 0 && vLv("v_heal_aura") > 0) {
               if (hitAlly && isCelBattle && game.celestia) {
@@ -9875,8 +10182,8 @@
             if (game.valeria.hp > 0 && en.hp > 0 && !en.reflectPhys && vLv("v_thorns") > 0) {
               const thDmg = Math.max(1, Math.round(stValB.vDef * (0.05 + vLv("v_thorns") * 0.0125)));
               en.hp = Math.max(0, en.hp - thDmg);
-              spawnPopup("enemy", `棘反撃 -${thDmg}`, "#a5b4fc", enIdx);
-              combatState.logs.unshift(`⚔️ 聖盾の棘反撃！${en.name} に ${thDmg} ダメージ！`);
+              spawnPopup("enemy", `聖棘断罪 -${formatJpNum(thDmg)}`, "#a5b4fc", enIdx);
+              combatState.logs.unshift(`⚔️ 蒼銀の聖棘反撃【イージス・リトリビューション】！${en.name} に ${thDmg} ダメージ！`);
             }
           } else if (hitAlly && isScaBattle) {
             const scaEvadeCap = sLv("s_evade_master") > 0 ? 0.75 : 0.65;
@@ -9941,7 +10248,9 @@
           // Clarice Counterattack!
           if (hitHeroine && game.heroine.hp > 0 && en.hp > 0 && (!en.reflectPhys || game.heroine.isBerserk) && hLv("h_counter") > 0 && Math.random() * 100 < Math.min(80, hLv("h_counter") * 4)) {
             const soloMult = (!combatState.playerPresent && !game.heroine.isBerserk) ? Math.min(0.85, 0.40 + hLv("h_solo_brave") * 0.02) : 1.0;
-            const cdmg = Math.max(1, Math.round(st.hAtk * soloMult * 0.8));
+            const totAtkBuffC = 1 + (combatState.atkBuff || 0) + (combatState.synAtkBuff || 0);
+            const totDefDebC = 1 + (combatState.defDebuff || 0) + (en.synDefDebuff || combatState.synDefDebuff || 0);
+            const cdmg = Math.max(1, Math.round(st.hAtk * soloMult * 0.8 * totAtkBuffC * totDefDebC));
             en.hp = Math.max(0, en.hp - cdmg);
             spawnPopup("enemy", `反撃 -${cdmg}`, "#38bdf8", enIdx);
             combatState.logs.unshift(`⚡ クラリスの反撃の閃光！${en.name} に ${cdmg} ダメージ！`);
@@ -9973,6 +10282,42 @@
           }
         }
         document.getElementById("combatTurnTag").textContent = "COMMAND";
+        if (combatState.synAtkTurns > 0) {
+          if (combatState.synAtkFresh) {
+            combatState.synAtkFresh = false;
+          } else {
+            combatState.synAtkTurns -= 1;
+            if (combatState.synAtkTurns <= 0) {
+              combatState.synAtkBuff = 0;
+              combatState.synDefBuff = 0;
+              combatState.logs.unshift("✨ クラリスの全開放シナジーバフが切れた。");
+            }
+          }
+        }
+        getLivingBattleEnemies().forEach((be) => {
+          if (be.synDebuffTurns > 0) {
+            if (be.synDebuffFresh) {
+              be.synDebuffFresh = false;
+            } else {
+              be.synDebuffTurns -= 1;
+              if (be.synDebuffTurns <= 0) {
+                be.synDefDebuff = 0;
+                be.synAtkDebuff = 0;
+              }
+            }
+          }
+        });
+        if (combatState.synDefTurns > 0) {
+          if (combatState.synDefFresh) {
+            combatState.synDefFresh = false;
+          } else {
+            combatState.synDefTurns -= 1;
+            if (combatState.synDefTurns <= 0) {
+              combatState.synDefDebuff = 0;
+              combatState.synAtkDebuff = 0;
+            }
+          }
+        }
 
         renderCombatCommands();
         renderCombatUI();
@@ -10096,9 +10441,11 @@
           if (combatState.didJoinBattle) {
             const blocked = new Set(gridState.enemies.filter((e) => e.hp > 0).map((e) => `${e.x},${e.y}`));
             if (combatState.initiator === "player") {
-              blocked.add(`${gridState.player.x},${gridState.player.y}`);
-              moveUnitAdjacentTo(gridState.heroine, gridState.player, blocked);
-            } else if (combatState.allyType === "celestia" && gridState.allyMage) {
+              if (!gridState.heroineDisabled && !game.heroine.down && game.heroine.hp > 0) {
+                blocked.add(`${gridState.player.x},${gridState.player.y}`);
+                moveUnitAdjacentTo(gridState.heroine, gridState.player, blocked);
+              }
+            } else if (combatState.allyType === "celestia" && gridState.allyMage && game.player.hp > 0) {
               blocked.add(`${gridState.allyMage.x},${gridState.allyMage.y}`);
               moveUnitAdjacentTo(gridState.player, gridState.allyMage, blocked);
             } else if (combatState.allyType === "valeria" && gridState.allyTank) {
@@ -10132,21 +10479,24 @@
       const isCelB = combatState.allyType === "celestia";
       const isValB = combatState.allyType === "valeria";
       const isScaB = combatState.allyType === "scarlet";
-      document.getElementById("combatAllySpd").textContent = `SPD ${combatState.heroinePresent ? Math.max(st.pSpd, isCelB ? st.cSpd : isValB ? st.vSpd : isScaB ? st.sSpd : st.hSpd) : st.pSpd}`;
+      document.getElementById("combatAllySpd").textContent = `SPD ${formatJpNum(combatState.heroinePresent ? Math.max(st.pSpd, isCelB ? st.cSpd : isValB ? st.vSpd : isScaB ? st.sSpd : st.hSpd) : st.pSpd)}`;
       document.getElementById("combatPlayerHpBar").style.width = `${Math.max(0, (game.player.hp / st.pMaxHp) * 100)}%`;
-      document.getElementById("combatPlayerHpText").textContent = `詠唱士 HP ${game.player.hp}/${st.pMaxHp} MP ${game.player.mp}/${st.pMaxMp}`;
+      document.getElementById("combatPlayerHpText").textContent = `詠唱士 HP ${formatJpNum(game.player.hp)}/${formatJpNum(st.pMaxHp)} MP ${formatJpNum(game.player.mp)}/${formatJpNum(st.pMaxMp)}`;
       if (isCelB && game.celestia) {
         document.getElementById("combatHeroineHpBar").style.width = `${Math.max(0, (game.celestia.hp / st.cMaxHp) * 100)}%`;
-        document.getElementById("combatHeroineHpText").textContent = `セレスティア HP ${game.celestia.hp}/${st.cMaxHp} MP ${game.celestia.mp}/${st.cMaxMp}`;
+        document.getElementById("combatHeroineHpText").textContent = `セレスティア HP ${formatJpNum(game.celestia.hp)}/${formatJpNum(st.cMaxHp)} MP ${formatJpNum(game.celestia.mp)}/${formatJpNum(st.cMaxMp)}`;
       } else if (isValB && game.valeria) {
         document.getElementById("combatHeroineHpBar").style.width = `${Math.max(0, (game.valeria.hp / st.vMaxHp) * 100)}%`;
-        document.getElementById("combatHeroineHpText").textContent = `ヴァレリア HP ${game.valeria.hp}/${st.vMaxHp} DEF ${st.vDef}`;
+        document.getElementById("combatHeroineHpText").textContent = `ヴァレリア HP ${formatJpNum(game.valeria.hp)}/${formatJpNum(st.vMaxHp)} DEF ${formatJpNum(st.vDef)}`;
       } else if (isScaB && game.scarlet) {
         document.getElementById("combatHeroineHpBar").style.width = `${Math.max(0, (game.scarlet.hp / st.sMaxHp) * 100)}%`;
-        document.getElementById("combatHeroineHpText").textContent = `スカーレット HP ${game.scarlet.hp}/${st.sMaxHp} SPD ${st.sSpd}`;
+        document.getElementById("combatHeroineHpText").textContent = `スカーレット HP ${formatJpNum(game.scarlet.hp)}/${formatJpNum(st.sMaxHp)} SPD ${formatJpNum(st.sSpd)}`;
       } else {
         document.getElementById("combatHeroineHpBar").style.width = `${Math.max(0, (game.heroine.hp / st.hMaxHp) * 100)}%`;
-        document.getElementById("combatHeroineHpText").textContent = `クラリス HP ${game.heroine.hp}/${st.hMaxHp}`;
+        const cBuffParts = [];
+        if ((combatState.atkBuff || 0) > 0) cBuffParts.push(`鼓舞+${Math.round(combatState.atkBuff * 100)}%`);
+        if ((combatState.synAtkBuff || 0) > 0) cBuffParts.push(`✨シナジー+${Math.round(combatState.synAtkBuff * 100)}%(${combatState.synAtkTurns || 0}T)`);
+        document.getElementById("combatHeroineHpText").textContent = `クラリス HP ${formatJpNum(game.heroine.hp)}/${formatJpNum(st.hMaxHp)}${cBuffParts.length ? ` [${cBuffParts.join(" / ")}]` : ""}`;
       }
       const valHpWrap = document.getElementById("combatValeriaHpWrap");
       if (valHpWrap) {
@@ -10164,7 +10514,7 @@
       document.getElementById("combatEnemyName").textContent = en1.hp <= 0 ? `${en1.name} (撃破)` : en1.name;
       document.getElementById("combatEnemySpd").textContent = `SPD ${en1.spd}`;
       document.getElementById("combatEnemyHpBar").style.width = `${Math.max(0, (en1.hp / en1.maxHp) * 100)}%`;
-      document.getElementById("combatEnemyHpText").textContent = `HP ${en1.hp} / ${en1.maxHp}`;
+      document.getElementById("combatEnemyHpText").textContent = `HP ${formatJpNum(en1.hp)} / ${formatJpNum(en1.maxHp)}`;
       const en2Wrap = document.getElementById("combatEnemy2Wrap");
       if (en2Wrap) {
         if (en2) {
@@ -10566,7 +10916,21 @@
     document.getElementById("continueBtn").addEventListener("click", () => { if (game) enterCamp(); });
     document.getElementById("toTitleBtn").addEventListener("click", () => showScreen("title"));
     document.getElementById("stageSelect").addEventListener("change", (e) => { game.stage = Number(e.target.value); renderCamp(); });
+    const modeSortieBtnEl = document.getElementById("modeSortieBtn");
+    if (modeSortieBtnEl) {
+      modeSortieBtnEl.addEventListener("click", () => {
+        const mKey = document.getElementById("modeSelect").value;
+        const gKey = document.getElementById("modeGirlSelect").value || "clarice";
+        const diff = Math.max(1, Math.min(5, Number(document.getElementById("modeDiffSelect").value) || 1));
+        const md = MODE_DEFS[mKey];
+        if (!md) return;
+        activeModeRun = { modeKey: mKey, stage: md.stage, girl: gKey, diff };
+        game.stage = md.stage;
+        startGridStage(5);
+      });
+    }
     document.getElementById("sortieBtn").addEventListener("click", () => {
+      activeModeRun = null;
       const opts = normalizeAutoOptions();
       if (opts.rangeMode === "range") {
         const target = idxToStageArea(opts.startIdx);
@@ -10700,9 +11064,10 @@
         document.getElementById("infoModalCloseBtn")?.click();
         return;
       }
-      if (game && game.autoOptions && game.autoOptions.retreatLowMp) {
+      if (!onCombatCheck && !(gridState && gridState.isAnimating) && game && game.autoOptions && game.autoOptions.retreatLowMp) {
         const pMaxMpRetreat = Math.max(1, getEffectiveStats().pMaxMp || 1);
-        if (game.player.mp <= pMaxMpRetreat * 0.30) {
+        const celHasShareMp = cLv("c_mp_share") > 0 && game.celestia && !game.celestia.down && game.celestia.hp > 0 && game.celestia.mp > pMaxMpRetreat * 0.30;
+        if (game.player.mp <= pMaxMpRetreat * 0.30 && !celHasShareMp) {
           autoTestMode = false;
           updateAutoTestBtn();
           if (gridState) addGridLog("🔋 MP30%以下のため自動撤退しました！");
@@ -11554,22 +11919,24 @@
         btn.textContent = c.label;
         btn.addEventListener("click", () => {
           game.ap -= 1;
+          const gainBondExp = Math.round(Math.max(20, c.bond || 20) * (1 + rLv("r_heavenly_bond") * 0.5));
           if (isCel) {
-            if (game.celestia) game.celestia.bondExp = (game.celestia.bondExp || 0) + c.bond;
+            if (game.celestia) game.celestia.bondExp = (game.celestia.bondExp || 0) + gainBondExp;
           } else if (isVal) {
-            if (game.valeria) game.valeria.bondExp = (game.valeria.bondExp || 0) + c.bond;
+            if (game.valeria) game.valeria.bondExp = (game.valeria.bondExp || 0) + gainBondExp;
           } else if (isSca) {
-            if (game.scarlet) game.scarlet.bondExp = (game.scarlet.bondExp || 0) + c.bond;
+            if (game.scarlet) game.scarlet.bondExp = (game.scarlet.bondExp || 0) + gainBondExp;
           } else {
-            game.bondExp += Math.round(c.bond * (1 + rLv("r_heavenly_bond") * 0.5));
+            game.bondExp += gainBondExp;
           }
-          game.sp += c.sp || 0;
+          const gainedDlgSp = calcSpGain(c.sp || 0);
+          game.sp += gainedDlgSp;
           if (c.berserkAdd) game.berserkBonus += c.berserkAdd;
           box.classList.add("hidden");
           backBtn.classList.add("hidden");
           mainCmd.classList.remove("hidden");
           saveAll();
-          showInfoModal("会話", `<p>${c.reply}</p><p class="text-pink-300 font-bold">${isCel ? "セレスティア" : isVal ? "ヴァレリア" : isSca ? "スカーレット" : "クラリス"}絆EXP +${c.bond} / SP +${c.sp || 0}</p>`, () => renderCamp());
+          showInfoModal("会話", `<p>${c.reply}</p><p class="text-pink-300 font-bold">${isCel ? "セレスティア" : isVal ? "ヴァレリア" : isSca ? "スカーレット" : "クラリス"}絆EXP +${gainBondExp} / SP +${gainedDlgSp}</p>`, () => renderCamp());
         });
         chEl.appendChild(btn);
       });
@@ -12106,6 +12473,11 @@
       }
       const spUsed = game.sp || 0;
       const keepEquip = rLv("r_keep_equip") > 0;
+      const keepBond = rLv("r_keep_bond") > 0;
+      const savedBondExp = keepBond ? (game.bondExp || 0) : 0;
+      const savedCelBondExp = keepBond && game.celestia ? (game.celestia.bondExp || 0) : 0;
+      const savedValBondExp = keepBond && game.valeria ? (game.valeria.bondExp || 0) : 0;
+      const savedScaBondExp = keepBond && game.scarlet ? (game.scarlet.bondExp || 0) : 0;
       const savedWeapons = keepEquip ? (game.weapons || []) : null;
       const savedArmors = keepEquip ? (game.armors || []) : null;
       const savedRings = keepEquip ? (game.rings || []) : null;
@@ -12130,7 +12502,12 @@
       game.sp = bonusSp;
       game.crystals = 120 + packLv * 100;
       const initBond = rLv("r_heavenly_bond") * 50;
-      if (initBond > 0) {
+      if (keepBond) {
+        game.bondExp = Math.max(initBond, savedBondExp);
+        if (game.celestia) game.celestia.bondExp = Math.max(initBond, savedCelBondExp);
+        if (game.valeria) game.valeria.bondExp = Math.max(initBond, savedValBondExp);
+        if (game.scarlet) game.scarlet.bondExp = Math.max(initBond, savedScaBondExp);
+      } else if (initBond > 0) {
         game.bondExp = initBond;
         if (game.celestia) game.celestia.bondExp = initBond;
         if (game.valeria) game.valeria.bondExp = initBond;
