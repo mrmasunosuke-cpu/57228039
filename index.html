@@ -411,6 +411,11 @@
             <p class="text-[11px] text-slate-400">アイコンにカーソルを乗せると詳細を表示し、クリックで強化できます。</p>
           </div>
           <div class="flex items-center gap-3 flex-wrap">
+            <div id="skillTreeLoopSwitch" class="hidden inline-flex items-center rounded-lg bg-slate-900 border border-amber-500/40 p-0.5 text-[11px]">
+              <button type="button" data-skloop="1" class="skill-loop-btn px-2.5 py-0.5 rounded bg-rose-600 text-white font-bold">1周目ツリー</button>
+              <button type="button" data-skloop="2" class="skill-loop-btn px-2.5 py-0.5 rounded text-amber-200 font-semibold">2周目ツリー</button>
+              <button type="button" data-skloop="3" class="skill-loop-btn hidden px-2.5 py-0.5 rounded text-fuchsia-200 font-semibold">3周目ツリー</button>
+            </div>
             <div class="inline-flex items-center rounded-lg bg-slate-900 border border-slate-700 p-0.5 text-[11px]">
               <button type="button" data-skillmult="1" class="skill-mult-btn px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-bold">×1</button>
               <button type="button" data-skillmult="10" class="skill-mult-btn px-2 py-0.5 rounded text-slate-300 font-semibold">×10</button>
@@ -1083,7 +1088,7 @@
     }
     function calcSpGain(baseSp) {
       if ((baseSp || 0) <= 0) return 0;
-      const loopMult = (game && game.loop >= 2) ? 10 : 1;
+      const loopMult = (game && game.loop >= 3) ? 100 : (game && game.loop >= 2) ? 10 : 1;
       return baseSp * (1 + rLv("r_sp_boost")) * loopMult;
     }
     function runAutoBuySkills() {
@@ -1091,27 +1096,58 @@
       const skipIds = new Set(["h_swimsuit", "c_swimsuit", "v_swimsuit", "s_alt_outfit"]);
       let boughtCount = 0;
       let lastBoughtName = "";
+      if (!game.pSkillsL2) game.pSkillsL2 = {};
+      if (!game.hSkillsL2) game.hSkillsL2 = {};
+      if (!game.cSkillsL2) game.cSkillsL2 = {};
+      if (!game.vSkillsL2) game.vSkillsL2 = {};
+      if (!game.sSkillsL2) game.sSkillsL2 = {};
+      if (!game.pSkillsL3) game.pSkillsL3 = {};
+      if (!game.hSkillsL3) game.hSkillsL3 = {};
+      if (!game.cSkillsL3) game.cSkillsL3 = {};
+      if (!game.vSkillsL3) game.vSkillsL3 = {};
+      if (!game.sSkillsL3) game.sSkillsL3 = {};
       for (let iter = 0; iter < 150; iter++) {
         const pools = [
-          { list: PROTAGONIST_SKILLS, map: game.pSkills, bondLv: getBondLv() },
-          { list: HEROINE_SKILLS, map: game.hSkills, bondLv: getBondLv() }
+          { list: PROTAGONIST_SKILLS, map: game.pSkills, prevMap: null, bondLv: getBondLv(), loopTier: 1 },
+          { list: HEROINE_SKILLS, map: game.hSkills, prevMap: null, bondLv: getBondLv(), loopTier: 1 }
         ];
-        if (pLv("unlock_ally") > 0) pools.push({ list: CELESTIA_SKILLS, map: game.cSkills, bondLv: getCelestiaBondLv() });
-        if (pLv("unlock_tank") > 0) pools.push({ list: VALERIA_SKILLS, map: game.vSkills, bondLv: getValeriaBondLv() });
-        if (isScarletUnlocked()) pools.push({ list: SCARLET_SKILLS, map: game.sSkills, bondLv: getScarletBondLv() });
+        if (pLv("unlock_ally") > 0) pools.push({ list: CELESTIA_SKILLS, map: game.cSkills, prevMap: null, bondLv: getCelestiaBondLv(), loopTier: 1 });
+        if (pLv("unlock_tank") > 0) pools.push({ list: VALERIA_SKILLS, map: game.vSkills, prevMap: null, bondLv: getValeriaBondLv(), loopTier: 1 });
+        if (isScarletUnlocked()) pools.push({ list: SCARLET_SKILLS, map: game.sSkills, prevMap: null, bondLv: getScarletBondLv(), loopTier: 1 });
+        if (game.loop2Unlocked) {
+          pools.push({ list: PROTAGONIST_SKILLS, map: game.pSkillsL2, prevMap: game.pSkills, bondLv: getBondLv(), loopTier: 2 });
+          pools.push({ list: HEROINE_SKILLS, map: game.hSkillsL2, prevMap: game.hSkills, bondLv: getBondLv(), loopTier: 2 });
+          if (pLv("unlock_ally") > 0) pools.push({ list: CELESTIA_SKILLS, map: game.cSkillsL2, prevMap: game.cSkills, bondLv: getCelestiaBondLv(), loopTier: 2 });
+          if (pLv("unlock_tank") > 0) pools.push({ list: VALERIA_SKILLS, map: game.vSkillsL2, prevMap: game.vSkills, bondLv: getValeriaBondLv(), loopTier: 2 });
+          if (isScarletUnlocked()) pools.push({ list: SCARLET_SKILLS, map: game.sSkillsL2, prevMap: game.sSkills, bondLv: getScarletBondLv(), loopTier: 2 });
+        }
+        if (game.loop3Unlocked) {
+          pools.push({ list: PROTAGONIST_SKILLS, map: game.pSkillsL3, prevMap: game.pSkillsL2, bondLv: getBondLv(), loopTier: 3 });
+          pools.push({ list: HEROINE_SKILLS, map: game.hSkillsL3, prevMap: game.hSkillsL2, bondLv: getBondLv(), loopTier: 3 });
+          if (pLv("unlock_ally") > 0) pools.push({ list: CELESTIA_SKILLS, map: game.cSkillsL3, prevMap: game.cSkillsL2, bondLv: getCelestiaBondLv(), loopTier: 3 });
+          if (pLv("unlock_tank") > 0) pools.push({ list: VALERIA_SKILLS, map: game.vSkillsL3, prevMap: game.vSkillsL2, bondLv: getValeriaBondLv(), loopTier: 3 });
+          if (isScarletUnlocked()) pools.push({ list: SCARLET_SKILLS, map: game.sSkillsL3, prevMap: game.sSkillsL2, bondLv: getScarletBondLv(), loopTier: 3 });
+        }
 
         const candidates = [];
         for (const pool of pools) {
           for (const sk of pool.list) {
             if (skipIds.has(sk.id)) continue;
+            if (pool.loopTier >= 2 && (sk.cat || "combat") === "utility") continue;
+            if (sk.loop2Only && !game.loop2Unlocked) continue;
             const lv = pool.map[sk.id] || 0;
-            if (lv >= getEffectiveSkillMaxLv(sk)) continue;
-            if (sk.minStage && (game.maxStageUnlocked || 1) < sk.minStage) continue;
-            if (sk.minBond && pool.bondLv < sk.minBond) continue;
+            const effMax = getEffectiveSkillMaxLv(sk);
+            if (lv >= effMax) continue;
+            if (pool.prevMap && (pool.prevMap[sk.id] || 0) < effMax) continue;
+            if (pool.loopTier === 1) {
+              if (sk.minStage && (game.maxStageUnlocked || 1) < sk.minStage) continue;
+              if (sk.minAreaClear && !(game.clearedAreas && game.clearedAreas[sk.minAreaClear])) continue;
+              if (sk.minBond && pool.bondLv < sk.minBond) continue;
+            }
             if (!sk.req.every((r) => (pool.map[r] || 0) > 0)) continue;
-            const info = getSkillCostInfo(sk, lv);
+            const info = getSkillCostInfo(sk, lv, pool.loopTier);
             if ((game[info.currencyKey] || 0) >= info.cost) {
-              candidates.push({ sk, map: pool.map, lv, info });
+              candidates.push({ sk, map: pool.map, lv, info, isL2: pool.loopTier === 2, loopTier: pool.loopTier });
             }
           }
         }
@@ -1124,7 +1160,7 @@
         game[best.info.currencyKey] -= best.info.cost;
         best.map[best.sk.id] = best.lv + 1;
         boughtCount++;
-        lastBoughtName = best.sk.name;
+        lastBoughtName = best.loopTier >= 2 ? `${best.sk.name}(${best.loopTier}周目)` : best.sk.name;
       }
       if (boughtCount > 0) {
         const msg = boughtCount === 1
@@ -1140,13 +1176,15 @@
       return boughtCount;
     }
     function getActiveStoneKey(currencyKey = "crystals") {
-      if (game && game.loop >= 2 && !currencyKey.endsWith("_l2")) return `${currencyKey}_l2`;
+      if (game && game.loop >= 3 && !currencyKey.endsWith("_l3")) return `${currencyKey.replace(/_l2$/, "")}_l3`;
+      if (game && game.loop >= 2 && !currencyKey.endsWith("_l2") && !currencyKey.endsWith("_l3")) return `${currencyKey}_l2`;
       return currencyKey;
     }
     function getStoneDisplayName(currencyKey = "crystals") {
       const map = {
         crystals: "星晶", crystals2: "紅蓮晶", crystals3: "蒼海晶", crystals4: "雷鳴晶", crystals5: "魔界晶",
-        crystals_l2: "星晶2", crystals2_l2: "紅蓮晶2", crystals3_l2: "蒼海晶2", crystals4_l2: "雷鳴晶2", crystals5_l2: "魔界晶2"
+        crystals_l2: "星晶2", crystals2_l2: "紅蓮晶2", crystals3_l2: "蒼海晶2", crystals4_l2: "雷鳴晶2", crystals5_l2: "魔界晶2",
+        crystals_l3: "星晶3", crystals2_l3: "紅蓮晶3", crystals3_l3: "蒼海晶3", crystals4_l3: "雷鳴晶3", crystals5_l3: "魔界晶3"
       };
       return map[currencyKey] || "星晶";
     }
@@ -1159,7 +1197,7 @@
     function switchGameLoop(targetLoop) {
       if (!game) return;
       const curL = String(game.loop || 1);
-      const nextL = String(targetLoop >= 2 ? 2 : 1);
+      const nextL = String(targetLoop >= 3 ? 3 : targetLoop >= 2 ? 2 : 1);
       if (!game.loopProgress) game.loopProgress = {};
       game.loopProgress[curL] = {
         stage: game.stage || 1,
@@ -1168,6 +1206,7 @@
       };
       const dest = game.loopProgress[nextL] || { stage: 1, maxStageUnlocked: 1, clearedAreas: {} };
       game.loop = Number(nextL);
+      skillTreeLoopTab = game.loop >= 3 ? 3 : game.loop >= 2 ? 2 : 1;
       game.stage = dest.stage || 1;
       game.maxStageUnlocked = dest.maxStageUnlocked || 1;
       game.clearedAreas = Object.assign({}, dest.clearedAreas || {});
@@ -2154,7 +2193,7 @@
       { id: "c_fire_spark", cat: "elem_fire", name: "紅蓮の種火", maxLv: 50, baseCost: 1, req: [], desc: (lv) => `炎属性・魔法ATK +${lv * 8}%` },
       { id: "c_fire_burst", cat: "elem_fire", name: "爆炎の詠唱", maxLv: 15, baseCost: 2, req: ["c_fire_spark"], desc: (lv) => `攻撃時 ${Math.min(75, lv * 10)}%で追加炎爆(+45%ダメ)` },
       { id: "c_aoe_magic", cat: "elem_fire", name: "紅蓮拡散・範囲化", maxLv: 3, baseCost: 3, req: ["c_fire_burst"], minStage: 2, desc: (lv) => `フィールド魔法を範囲化（現在: ${lv === 0 ? "単体" : `周囲${lv}マス`}）` },
-      { id: "c_fire_fever", cat: "elem_fire", name: "炎上フィーバー", maxLv: 5, baseCost: 3, req: ["c_aoe_magic"], minStage: 2, desc: (lv) => `炎魔法の炎上範囲を拡大（半径+${lv * 2}マス）＆鎮火までのターン延長（${3 + lv * 3}T継続）` },
+      { id: "c_fire_fever", cat: "elem_fire", name: "炎上フィーバー", maxLv: 5, baseCost: 3, req: ["c_aoe_magic"], minStage: 2, desc: (lv) => `炎魔法エフェクト発生床を炎上させ、鎮火までのターン延長（${3 + lv * 2}T継続）` },
 
       // 💧 水・氷属性ツリー
       { id: "c_ice_lance", cat: "elem_ice", name: "蒼穹の水流（水魔法）", maxLv: 50, baseCost: 1, req: [], desc: (lv) => `水魔法ATK +${lv * 8}%（水渦エフェクト強化）` },
@@ -2185,13 +2224,13 @@
     const VALERIA_SKILLS = [
       { id: "v_vital", cat: "combat", name: "聖盾の肉体", maxLv: 75, baseCost: 1, req: [], desc: (lv) => `HP+${lv * 40}% / DEF+${lv * 65}` },
       { id: "v_swift", cat: "combat", name: "聖盾の疾風", maxLv: 70, baseCost: 1, req: ["v_vital"], desc: (lv) => `ヴァレリアSPD +${lv * 8}（さらにSPD +${lv * 2}%）` },
-      { id: "v_taunt_range", cat: "combat", name: "世界樹の木漏れ日", maxLv: 3, baseCost: 2, req: ["v_vital"], desc: (lv) => `周囲 ${2 + lv}マス以内の敵を引き付け、狙いを自身へ固定` },
+      { id: "v_taunt_range", cat: "utility", name: "世界樹の木漏れ日", maxLv: 3, baseCost: 2, req: ["v_vital"], desc: (lv) => `周囲 ${2 + lv}マス以内の敵を引き付け、狙いを自身へ固定` },
       { id: "v_cover", cat: "combat", name: "聖盾の守護・庇い", maxLv: 10, baseCost: 2, req: ["v_vital"], desc: (lv) => `周囲 ${Math.max(1, lv)}マス以内の味方への攻撃を庇い被ダメ-${Math.min(70, 20 + lv * 5)}%（戦闘時の緊急割り込み守護も発動）` },
       { id: "v_guard", cat: "combat", name: "鉄壁の双盾", maxLv: 30, baseCost: 1, req: ["v_vital"], desc: (lv) => `ヴァレリアの被ダメ -${Math.min(85, lv * 3.0).toFixed(1).replace(/\.0$/, "")}%（致命即死を聖盾で抑制）` },
       { id: "v_magic_ward", cat: "combat", name: "聖盾の魔導結界", maxLv: 20, baseCost: 2, req: ["v_guard", "v_cover"], minStage: 2, desc: (lv) => `自身の魔法被ダメ -${Math.min(60, lv * 3)}%＆庇い範囲内の味方の魔法防御上昇（魔法被ダメ -${Math.min(50, lv * 2.5).toFixed(1).replace(/\.0$/, "")}%）` },
       { id: "v_fortress", cat: "combat", name: "不動の要塞", maxLv: 60, baseCost: 2, req: ["v_guard"], desc: (lv) => `ヴァレリアDEF +${lv * 70}% / DEF+${lv * 95}（さらに最大HPの4%をDEFに加算）` },
       { id: "v_last_stand", cat: "combat", name: "不滅の聖壁", maxLv: 1, baseCost: 4, req: ["v_fortress"], minStage: 2, desc: () => `自身や周囲の味方の致命傷を戦闘中1回（盤上は1エリア1回）完全無効化しHP1で耐えさせる` },
-      { id: "v_thorns", cat: "combat", name: "聖盾反撃・棘の紋章", maxLv: 35, baseCost: 2, req: ["v_taunt_range", "v_guard"], desc: (lv) => `被弾・庇い時にDEFの${Number((5 + lv * 1.25).toFixed(2))}%で聖盾反撃` },
+      { id: "v_thorns", cat: "combat", name: "聖盾反撃・棘の紋章", maxLv: 35, baseCost: 2, req: ["v_guard"], desc: (lv) => `被弾・庇い時にDEFの${Number((5 + lv * 1.25).toFixed(2))}%で聖盾反撃` },
       { id: "v_regen", cat: "combat", name: "聖女の加護・再生", maxLv: 35, baseCost: 2, req: ["v_cover"], desc: (lv) => `ターン終了時・戦闘後にHP +${lv * 3}%回復` },
       { id: "v_bash", cat: "combat", name: "聖盾強打", maxLv: 45, baseCost: 2, req: ["v_thorns"], desc: (lv) => `ATK+${lv * 10}% / DEFの${lv * 3}%を攻撃力に加算` },
       { id: "v_aegis", cat: "combat", name: "絶対聖域・イージス", maxLv: 45, baseCost: 3, req: ["v_bash", "v_regen"], minStage: 2, desc: (lv) => `全能力さらに+${lv * 30}% / ボス被ダメ-45%` },
@@ -2200,6 +2239,7 @@
       { id: "v_triumph", cat: "utility", name: "聖盾の凱旋", maxLv: 25, baseCost: 2, req: ["v_move"], desc: (lv) => `世界樹の木漏れ日状態の敵を撃破すると獲得クリスタル+${lv * 10}%＆ドロップ率+${lv}%` },
       { id: "v_terrain_ward", cat: "utility", name: "聖女の加護・浄域", maxLv: 1, baseCost: 3, req: ["v_heal_aura"], desc: () => `ヴァレリア自身と庇い範囲内の味方の火マス延焼・地形ダメージを完全無効化` },
       { id: "v_taunt_aoe", cat: "utility", name: "奥義・聖盾断罪陣", maxLv: 20, baseCost: 3, req: ["v_move", "v_heal_aura"], minStage: 2, desc: (lv) => `世界樹の木漏れ日で引き付けた周囲の敵全体に DEF×${(1.2 + lv * 0.35).toFixed(2)} の聖盾範囲攻撃を加える` },
+      { id: "v_komorebi_l2", cat: "utility", name: "世界樹の木漏れ日・極（2周目）", maxLv: 1, baseCost: 5, req: ["v_taunt_aoe"], loop2Only: true, desc: () => `【2周目アビリティ】コマンドバトル中も毎ターン、世界樹の木漏れ日（フィールド威力の1/5）を敵全体へ発動` },
       { id: "v_swimsuit", cat: "utility", name: "聖盾の夏装束（水着化）", maxLv: 1, baseCost: 4, req: ["v_vital"], minStage: 2, minBond: 5, desc: () => `装備画面で水着を着脱可能（水着時ATK2倍・DEF半減 / 要1-5クリア＆絆Lv5）` }
     ];
 
@@ -2532,6 +2572,7 @@
       game = {
         loop: 1,
         loop2Unlocked: false,
+        loop3Unlocked: false,
         loopProgress: {
           1: { stage: 1, area: 1, maxStageUnlocked: 1, clearedAreas: {} },
           2: { stage: 1, area: 1, maxStageUnlocked: 1, clearedAreas: {} }
@@ -2545,6 +2586,11 @@
         crystals3_l2: 0,
         crystals4_l2: 0,
         crystals5_l2: 0,
+        crystals_l3: 0,
+        crystals2_l3: 0,
+        crystals3_l3: 0,
+        crystals4_l3: 0,
+        crystals5_l3: 0,
         ap: 3,
         crystals: 120,
         crystals2: 0,
@@ -2568,6 +2614,16 @@
         cSkills: {},
         vSkills: {},
         sSkills: { s_kill_chain: 1, s_pile_bunker: 1 },
+        pSkillsL2: {},
+        hSkillsL2: {},
+        cSkillsL2: {},
+        vSkillsL2: {},
+        sSkillsL2: {},
+        pSkillsL3: {},
+        hSkillsL3: {},
+        cSkillsL3: {},
+        vSkillsL3: {},
+        sSkillsL3: {},
         weapons: [starterW, starterStaff, starterShield, { id: "w_knuckle_init", kind: "weapon", wtype: "knuckle", lv: 1, name: "鉄棘の拳甲", rarity: "Common", atk: 42, plus: 0, skillTag: "spd5" }],
         armors: [],
         rings: [],
@@ -2618,13 +2674,16 @@
             if (!game.clearedAreas) game.clearedAreas = {};
             if (typeof game.loop !== "number") game.loop = 1;
             if (typeof game.loop2Unlocked !== "boolean") game.loop2Unlocked = !!(game.clearedAreas && game.clearedAreas["5-5"]);
+            if (typeof game.loop3Unlocked !== "boolean") game.loop3Unlocked = false;
             if (!game.loopProgress) {
               game.loopProgress = {
                 1: { stage: game.stage || 1, area: game.area || 1, maxStageUnlocked: game.maxStageUnlocked || 1, clearedAreas: { ...(game.clearedAreas || {}) } },
-                2: { stage: 1, area: 1, maxStageUnlocked: 1, clearedAreas: {} }
+                2: { stage: 1, area: 1, maxStageUnlocked: 1, clearedAreas: {} },
+                3: { stage: 1, area: 1, maxStageUnlocked: 1, clearedAreas: {} }
               };
             }
-            ["crystals_l2", "crystals2_l2", "crystals3_l2", "crystals4_l2", "crystals5_l2"].forEach((k) => {
+            if (!game.loopProgress[3]) game.loopProgress[3] = { stage: 1, area: 1, maxStageUnlocked: 1, clearedAreas: {} };
+            ["crystals_l2", "crystals2_l2", "crystals3_l2", "crystals4_l2", "crystals5_l2", "crystals_l3", "crystals2_l3", "crystals3_l3", "crystals4_l3", "crystals5_l3"].forEach((k) => {
               if (typeof game[k] !== "number") game[k] = 0;
             });
             if (!Array.isArray(game.historyLogs)) game.historyLogs = [];
@@ -2632,6 +2691,31 @@
             if (!game.cSkills) game.cSkills = {};
             if (!game.vSkills) game.vSkills = {};
             if (!game.sSkills) game.sSkills = { s_kill_chain: 1, s_pile_bunker: 1 };
+            if (!game.pSkillsL2) game.pSkillsL2 = {};
+            if (!game.hSkillsL2) game.hSkillsL2 = {};
+            if (!game.cSkillsL2) game.cSkillsL2 = {};
+            if (!game.vSkillsL2) game.vSkillsL2 = {};
+            if (!game.sSkillsL2) game.sSkillsL2 = {};
+            if (!game.pSkillsL3) game.pSkillsL3 = {};
+            if (!game.hSkillsL3) game.hSkillsL3 = {};
+            if (!game.cSkillsL3) game.cSkillsL3 = {};
+            if (!game.vSkillsL3) game.vSkillsL3 = {};
+            if (!game.sSkillsL3) game.sSkillsL3 = {};
+            [
+              [PROTAGONIST_SKILLS, game.pSkills, game.pSkillsL2],
+              [HEROINE_SKILLS, game.hSkills, game.hSkillsL2],
+              [CELESTIA_SKILLS, game.cSkills, game.cSkillsL2],
+              [VALERIA_SKILLS, game.vSkills, game.vSkillsL2],
+              [SCARLET_SKILLS, game.sSkills, game.sSkillsL2]
+            ].forEach(([pool, m1, m2]) => {
+              if (!m1 || !m2) return;
+              pool.forEach((sk) => {
+                if ((m1[sk.id] || 0) > sk.maxLv) {
+                  m2[sk.id] = Math.min(sk.maxLv, (m2[sk.id] || 0) + (m1[sk.id] - sk.maxLv));
+                  m1[sk.id] = sk.maxLv;
+                }
+              });
+            });
             if (game.pSkills && game.pSkills.unlock_brawler === undefined && Object.keys(game.sSkills).some((k) => k !== "s_kill_chain" && k !== "s_pile_bunker" && (game.sSkills[k] || 0) > 0)) game.pSkills.unlock_brawler = 1;
             if (!game.scarlet) game.scarlet = { hp: 460, maxHp: 460, mp: 40, maxMp: 40, atk: 140, def: 18, spd: 38, crit: 22, isBerserk: false, down: false, berserkBonus: 0, bondExp: 0, swimsuitEquipped: false, equippedWeaponId: null, equippedArmors: { head: null, chest: null, waist: null, arm: null, foot: null, ring: null } };
             if (typeof game.scarlet.isBerserk !== "boolean") game.scarlet.isBerserk = false;
@@ -2755,16 +2839,18 @@
       if (contBtn && game) {
         contBtn.classList.remove("hidden");
         const contLbl = document.getElementById("continueLabel");
-        if (contLbl) contLbl.textContent = `続きから（${(game.loop || 1) >= 2 ? "2周目 " : ""}Stage ${game.stage} - Area ${game.area}/5）`;
+        if (contLbl) contLbl.textContent = `続きから（${(game.loop || 1) >= 2 ? `${game.loop}周目 ` : ""}Stage ${game.stage} - Area ${game.area}/5）`;
       }
       return game;
     }
 
-    function pLv(id) { return (game && game.pSkills && game.pSkills[id]) || 0; }
-    function hLv(id) { return (game && game.hSkills && game.hSkills[id]) || 0; }
-    function cLv(id) { return (game && game.cSkills && game.cSkills[id]) || 0; }
-    function vLv(id) { return (game && game.vSkills && game.vSkills[id]) || 0; }
-    function sLv(id) { return (game && game.sSkills && game.sSkills[id]) || 0; }
+    const L2_SKILL_POWER_MULT = 4;
+    const L3_SKILL_POWER_MULT = 16;
+    function pLv(id) { return ((game && game.pSkills && game.pSkills[id]) || 0) + ((game && game.pSkillsL2 && game.pSkillsL2[id]) || 0) * L2_SKILL_POWER_MULT + ((game && game.pSkillsL3 && game.pSkillsL3[id]) || 0) * L3_SKILL_POWER_MULT; }
+    function hLv(id) { return ((game && game.hSkills && game.hSkills[id]) || 0) + ((game && game.hSkillsL2 && game.hSkillsL2[id]) || 0) * L2_SKILL_POWER_MULT + ((game && game.hSkillsL3 && game.hSkillsL3[id]) || 0) * L3_SKILL_POWER_MULT; }
+    function cLv(id) { return ((game && game.cSkills && game.cSkills[id]) || 0) + ((game && game.cSkillsL2 && game.cSkillsL2[id]) || 0) * L2_SKILL_POWER_MULT + ((game && game.cSkillsL3 && game.cSkillsL3[id]) || 0) * L3_SKILL_POWER_MULT; }
+    function vLv(id) { return ((game && game.vSkills && game.vSkills[id]) || 0) + ((game && game.vSkillsL2 && game.vSkillsL2[id]) || 0) * L2_SKILL_POWER_MULT + ((game && game.vSkillsL3 && game.vSkillsL3[id]) || 0) * L3_SKILL_POWER_MULT; }
+    function sLv(id) { return ((game && game.sSkills && game.sSkills[id]) || 0) + ((game && game.sSkillsL2 && game.sSkillsL2[id]) || 0) * L2_SKILL_POWER_MULT + ((game && game.sSkillsL3 && game.sSkillsL3[id]) || 0) * L3_SKILL_POWER_MULT; }
     function isScarletUnlocked() { return pLv("unlock_brawler") > 0; }
     const BOND_EXP_PER_LV = 200;
     const BOND_MAX_EXP = 2000;
@@ -2786,7 +2872,7 @@
       const mult = stg >= 5 ? 100 : stg === 4 ? 30 : stg === 3 ? 10 : stg === 2 ? 3 : 1;
       return Math.round(baseCost * mult);
     }
-    function getValeriaTauntRange() { return 2 + vLv("v_taunt_range"); }
+    function getValeriaTauntRange() { return 2 + ((game && game.vSkills && game.vSkills.v_taunt_range) || 0); }
     function getValeriaCoverRange() { return Math.min(10, Math.max(1, vLv("v_cover"))); }
     function getValeriaAllyMagicCut(pos) {
       const lv = vLv("v_magic_ward");
@@ -3039,7 +3125,16 @@
 
     function isClariceAllSkillsUnlocked() {
       if (!game) return false;
-      return HEROINE_SKILLS.filter((sk) => sk.id !== "h_swimsuit").every((sk) => hLv(sk.id) >= sk.maxLv);
+      if ((game.loop || 1) >= 3) {
+        const m3 = game.hSkillsL3 || {};
+        return HEROINE_SKILLS.filter((sk) => isCombatSkill(sk) && sk.id !== "h_swimsuit").every((sk) => (m3[sk.id] || 0) >= sk.maxLv);
+      }
+      if ((game.loop || 1) >= 2) {
+        const m2 = game.hSkillsL2 || {};
+        return HEROINE_SKILLS.filter((sk) => isCombatSkill(sk) && sk.id !== "h_swimsuit").every((sk) => (m2[sk.id] || 0) >= sk.maxLv);
+      }
+      const m1 = game.hSkills || {};
+      return HEROINE_SKILLS.filter((sk) => sk.id !== "h_swimsuit").every((sk) => (m1[sk.id] || 0) >= sk.maxLv);
     }
     function getClariceSynergyParams() {
       const bm = 1 + pLv("base_chant") * 0.25 * getSkillTreeBonusMult();
@@ -3247,6 +3342,7 @@
       if (hasGirlMode("celestia", "crimson")) cAtk *= 5;
       if (hasGirlMode("celestia", "azure")) cAtk *= 5;
       if (hasGirlMode("celestia", "violet")) cCrit = Math.min(100, cCrit + 50);
+      cAtk = Math.round(cAtk * 150);
 
       if (hasGirlMode("valeria", "jade")) vDef *= 5;
       if (hasGirlMode("valeria", "crimson")) vAtk *= 5;
@@ -3257,6 +3353,7 @@
       if (hasGirlMode("scarlet", "crimson")) sAtk *= 5;
       if (hasGirlMode("scarlet", "azure")) sAtk = Math.round(sAtk * 1.5);
       if (hasGirlMode("scarlet", "violet")) sCrit = Math.min(100, sCrit + 50);
+      sAtk = Math.max(1, Math.round(sAtk / 6));
 
       const fireRes = hLv("h_fire_res") > 0 || tags.has("fire_res") || cTags.has("fire_res") || vTags.has("fire_res") || sTags.has("fire_res");
       const magicMult = (1 + pLv("base_chant") * 0.25 * stm) * pTrans * (tags.has("magic25") ? 1.25 : 1.0);
@@ -3317,8 +3414,18 @@
 
     // ==================== CAMP / MEETING SCREEN ====================
     let sortieLoot = { crystals: 0, sp: 0, weaponIds: [], armorIds: [] };
+    let battleSessionId = 0;
 
     function enterCamp() {
+      battleSessionId++;
+      if (typeof gridState !== "undefined" && gridState) {
+        gridState.aborted = true;
+        gridState.isAnimating = false;
+      }
+      combatState = null;
+      battleFx.busy = false;
+      autoTestMode = false;
+      if (typeof updateAutoTestBtn === "function") updateAutoTestBtn();
       activeModeRun = null;
       const st = getEffectiveStats();
       game.player.hp = st.pMaxHp;
@@ -3375,22 +3482,22 @@
     });
 
     function getEffectiveSkillMaxLv(sk) {
-      if (!sk) return 1;
-      if (game && game.loop >= 2 && sk.maxLv > 1) return sk.maxLv * 2;
-      return sk.maxLv;
+      return sk ? sk.maxLv : 1;
     }
-    function getSkillCostInfo(sk, lv) {
+    function getSkillCostInfo(sk, lv, forceLoopTier = false) {
       if (sk && sk.id === "c_mp_share") {
-        return { currencyKey: "crystals4", currencyLabel: "雷鳴晶", cost: 100000, useS2: false, useS3: false, isLoop2Tier: false };
+        return { currencyKey: "crystals4", currencyLabel: "雷鳴晶", cost: 100000, useS2: false, useS3: false, isLoop2Tier: false, loopTier: 1 };
       }
-      const isLoop2Tier = sk && sk.maxLv > 1 && lv >= sk.maxLv;
-      const calcLv = isLoop2Tier ? (lv - sk.maxLv) : lv;
+      const loopTier = typeof forceLoopTier === "number" ? forceLoopTier : (forceLoopTier ? 2 : ((sk && sk.loop2Only) ? 2 : 1));
+      const isLoop2Tier = loopTier === 2;
+      const isLoop3Tier = loopTier === 3;
+      const calcLv = lv;
       const useS5 = (sk.minStage && sk.minStage >= 5) || calcLv >= 40;
       const useS4 = !useS5 && ((sk.minStage && sk.minStage >= 4) || calcLv >= 30);
       const useS3 = !useS5 && !useS4 && ((sk.minStage && sk.minStage >= 3) || calcLv >= 20);
       const useS2 = !useS5 && !useS4 && !useS3 && ((sk.minStage && sk.minStage >= 2) || calcLv >= 10);
       const baseKey = useS5 ? "crystals5" : useS4 ? "crystals4" : useS3 ? "crystals3" : useS2 ? "crystals2" : "crystals";
-      const currencyKey = isLoop2Tier ? `${baseKey}_l2` : baseKey;
+      const currencyKey = isLoop3Tier ? `${baseKey}_l3` : isLoop2Tier ? `${baseKey}_l2` : baseKey;
       const currencyLabel = getStoneDisplayName(currencyKey);
       const s5Steps = (sk.minStage && sk.minStage >= 5) ? calcLv : Math.max(0, calcLv - 40);
       const s4Steps = (sk.minStage && sk.minStage >= 4) ? calcLv : Math.max(0, calcLv - 30);
@@ -3405,8 +3512,9 @@
         : useS2
         ? Math.round(sk.baseCost * 35 * Math.pow(1.26, s2Steps) + s2Steps * 22)
         : Math.round(sk.baseCost * 45 * Math.pow(1.22, calcLv) + calcLv * 20);
-      if (isLoop2Tier) cost = Math.round(cost * 5);
-      return { currencyKey, currencyLabel, cost, useS2, useS3, isLoop2Tier };
+      if (isLoop3Tier) cost = Math.round(cost * 35 * 35);
+      else if (isLoop2Tier) cost = Math.round(cost * 35);
+      return { currencyKey, currencyLabel, cost, useS2, useS3, isLoop2Tier, isLoop3Tier, loopTier };
     }
 
     const SKILL_ICONS = {
@@ -3421,7 +3529,7 @@
       h_berserk_ctrl: "🔮", h_eternal: "💫", h_limit_break: "👑", h_swimsuit: "🩱",
       c_fire_spark: "🔥", c_fire_burst: "💥", c_ice_lance: "💧", c_ice_freeze: "🧊", c_thunder_chain: "🌩️", c_thunder_god: "⚡", c_mp_pool: "🔮", c_magic_pow: "🌑", c_chant_spd: "⚡", c_multi_cast: "🌠", c_aoe_magic: "🌋", c_fire_fever: "🔥", c_abyss_overload: "✴️",
       c_boss_pierce: "🔱", c_berserk_amp: "😈", c_mp_share: "💞", c_aoe_hunt: "☄️", c_range_plus: "🎯", c_arcana_double: "🌠", c_swimsuit: "🩱",
-      v_vital: "🛡️", v_swift: "💨", v_magic_ward: "🔮", v_taunt_range: "📣", v_cover: "🪽", v_guard: "🏰", v_fortress: "🔰", v_last_stand: "🧱", v_triumph: "🏆", v_terrain_ward: "🌿", v_thorns: "⚔️", v_regen: "💚", v_bash: "💥", v_aegis: "👑", v_move: "🥾", v_heal_aura: "✨", v_taunt_aoe: "⚜️", v_swimsuit: "🩱",
+      v_vital: "🛡️", v_swift: "💨", v_magic_ward: "🔮", v_taunt_range: "📣", v_cover: "🪽", v_guard: "🏰", v_fortress: "🔰", v_last_stand: "🧱", v_triumph: "🏆", v_terrain_ward: "🌿", v_thorns: "⚔️", v_regen: "💚", v_bash: "💥", v_aegis: "👑", v_move: "🥾", v_heal_aura: "✨", v_taunt_aoe: "⚜️", v_komorebi_l2: "🌳", v_swimsuit: "🩱",
       s_gale_step: "⚡", s_sonic_boost: "💨", s_spd_to_atk: "👊", s_mach_rush: "🌪️", s_crit_dmg: "💥", s_crit_overkill: "💢",
       s_vital: "❤️", s_blood_rush: "🩸", s_counter_brawl: "✴️", s_pile_bunker: "🔩", s_boss_breaker: "🐉",
       s_kill_chain: "🔥", s_godspeed: "👑", s_crimson_overdrive: "🌟", s_move: "🥾",
@@ -3486,19 +3594,23 @@
     }
 
     let skillBuyMult = 1;
-    function showSkillTooltip(sk, levelsObj, ev, anchorEl = null) {
+    function showSkillTooltip(sk, levelsObj, ev, anchorEl = null, loopTierView = 1, prevLevelsObj = null) {
       const tip = document.getElementById("skillTreeTooltip");
       if (!tip || !sk) return;
+      const viewTier = typeof loopTierView === "number" ? loopTierView : (loopTierView ? 2 : 1);
+      const isHigherLoop = viewTier >= 2;
       const lv = levelsObj[sk.id] || 0;
       const effMaxLv = getEffectiveSkillMaxLv(sk);
       const isMax = lv >= effMaxLv;
-      const stageCap = (game && game.loop >= 2 && sk.maxLv > 1) ? effMaxLv : getSkillStageCap(sk);
+      const stageCap = isHigherLoop ? effMaxLv : getSkillStageCap(sk);
       const isStageCapped = !isMax && lv >= stageCap;
       const reqMet = sk.req.every((pid) => (levelsObj[pid] || 0) > 0);
-      const stageMet = (!sk.minStage || (game.maxStageUnlocked || 1) >= sk.minStage) && (!sk.minAreaClear || !!(game.clearedAreas && game.clearedAreas[sk.minAreaClear]));
-      const bondMet = !sk.minBond || (sk.id.startsWith("c_") ? getCelestiaBondLv() : sk.id.startsWith("v_") ? getValeriaBondLv() : getBondLv()) >= sk.minBond;
-      const extraMet = stageMet && bondMet;
-      const { currencyKey, currencyLabel, cost, useS2, isLoop2Tier } = getSkillCostInfo(sk, lv);
+      const prevMaxMet = !prevLevelsObj || (prevLevelsObj[sk.id] || 0) >= effMaxLv;
+      const stageMet = isHigherLoop ? true : ((!sk.minStage || (game.maxStageUnlocked || 1) >= sk.minStage) && (!sk.minAreaClear || !!(game.clearedAreas && game.clearedAreas[sk.minAreaClear])));
+      const bondMet = isHigherLoop ? true : (!sk.minBond || (sk.id.startsWith("c_") ? getCelestiaBondLv() : sk.id.startsWith("v_") ? getValeriaBondLv() : getBondLv()) >= sk.minBond);
+      const loop2Met = !sk.loop2Only || !!game.loop2Unlocked;
+      const extraMet = stageMet && bondMet && loop2Met && prevMaxMet;
+      const { currencyKey, currencyLabel, cost, useS2, isLoop2Tier, isLoop3Tier } = getSkillCostInfo(sk, lv, viewTier);
       const curBal = game[currencyKey] || 0;
       const canBuy = reqMet && extraMet && !isMax && !isStageCapped && curBal >= cost;
       const icon = SKILL_ICONS[sk.id] || "✦";
@@ -3508,8 +3620,12 @@
       }) : [];
       const statusHtml = isMax
         ? `<span class="text-emerald-300 font-bold">★ MAX</span>`
+        : !prevMaxMet
+        ? `<span class="text-amber-300 font-bold">🔒 要${viewTier - 1}周目カンスト</span>`
         : !reqMet
         ? `<span class="text-slate-400 font-bold">🔒 要前提: ${missingReqs.join("・")}</span>`
+        : !loop2Met
+        ? `<span class="text-amber-300 font-bold">🔒 要2周目解放</span>`
         : !stageMet
         ? `<span class="text-slate-400 font-bold">🔒 要${sk.minAreaClear ? sk.minAreaClear : `${sk.minStage - 1}-5`}クリア</span>`
         : !bondMet
@@ -3517,17 +3633,20 @@
         : isStageCapped
         ? `<span class="text-amber-300 font-bold">🔒 要Stage${Math.floor(lv / 10) + 1}解放</span>`
         : `<span class="${canBuy ? "text-amber-300" : "text-rose-300"} font-bold">必要: ${currencyLabel} ${formatJpNum(cost)}</span>`;
-      const tierBadge = !isMax && isLoop2Tier
+      const tierBadge = !isMax && isLoop3Tier
+        ? `<span class="px-1.5 py-0.5 rounded bg-fuchsia-900/70 text-fuchsia-200 border border-fuchsia-500/40 text-[9px]">3周目</span>`
+        : !isMax && isLoop2Tier
         ? `<span class="px-1.5 py-0.5 rounded bg-amber-900/70 text-amber-200 border border-amber-500/40 text-[9px]">2周目</span>`
         : !isMax && useS2
         ? `<span class="px-1.5 py-0.5 rounded bg-rose-900/70 text-rose-200 border border-rose-500/40 text-[9px]">Stage2</span>`
         : "";
+      const powerMult = viewTier === 3 ? L3_SKILL_POWER_MULT : viewTier === 2 ? L2_SKILL_POWER_MULT : 1;
       tip.innerHTML = `
         <div class="flex items-center justify-between gap-2">
           <div class="font-extrabold text-xs text-white flex items-center gap-1.5"><span>${icon}</span><span>${sk.name}</span></div>
           <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${isMax ? "bg-emerald-700 text-white" : "bg-slate-800 text-amber-200"}">${lv}/${effMaxLv}</span>
         </div>
-        <div class="text-[11px] text-slate-200 leading-snug">${sk.desc(lv)}</div>
+        <div class="text-[11px] text-slate-200 leading-snug">${viewTier >= 2 ? sk.desc(lv * powerMult) + ` <span class="${viewTier === 3 ? "text-fuchsia-300" : "text-amber-300"} font-bold">(${viewTier}周目効果×${powerMult})</span>` : sk.desc(lv)}</div>
         <div class="pt-1.5 border-t border-slate-800 flex items-center justify-between gap-1 text-[10px]">
           ${statusHtml}
           <div class="flex items-center gap-1">${tierBadge}${canBuy ? '<span class="text-emerald-300 font-bold">クリックで強化</span>' : ""}</div>
@@ -3556,6 +3675,7 @@
     }
 
     const skillColMode = { p: "combat", h: "combat", c: "combat", v: "combat", s: "combat" };
+    let skillTreeLoopTab = 1;
     function isCombatSkill(sk) { return (sk.cat || "combat") !== "utility"; }
     function isAbilitySkill(sk) { return (sk.cat || "") === "utility"; }
 
@@ -3574,18 +3694,37 @@
       const valUnlocked = pLv("unlock_tank") > 0;
       const scaUnlocked = isScarletUnlocked();
 
+      const loopSw = document.getElementById("skillTreeLoopSwitch");
+      if (loopSw) loopSw.classList.toggle("hidden", !game.loop2Unlocked);
+      if (!game.loop2Unlocked) skillTreeLoopTab = 1;
+      if (skillTreeLoopTab === 3 && !game.loop3Unlocked) skillTreeLoopTab = game.loop2Unlocked ? 2 : 1;
+      document.querySelectorAll(".skill-loop-btn").forEach((b) => {
+        const bLoop = Number(b.dataset.skloop);
+        if (bLoop === 3) b.classList.toggle("hidden", !game.loop3Unlocked);
+        const act = bLoop === skillTreeLoopTab;
+        b.className = `${bLoop === 3 && !game.loop3Unlocked ? "hidden " : ""}skill-loop-btn px-2.5 py-0.5 rounded ` + (
+          act
+            ? (skillTreeLoopTab === 3 ? "bg-fuchsia-500 text-slate-950 font-bold" : skillTreeLoopTab === 2 ? "bg-amber-500 text-slate-950 font-bold" : "bg-rose-600 text-white font-bold")
+            : "text-slate-300 hover:text-white font-semibold"
+        );
+      });
+
       const defs = [
-        { key: "p", title: "🪄 詠唱士", skills: PROTAGONIST_SKILLS, levelsObj: game.pSkills, theme: "sky", stroke: "#38bdf8", border: "border-sky-500/40", headerCls: "text-sky-300" },
-        { key: "h", title: "⚔️ クラリス", skills: HEROINE_SKILLS, levelsObj: game.hSkills, theme: "rose", stroke: "#fb7185", border: "border-rose-500/40", headerCls: "text-rose-300" }
+        { key: "p", title: "🪄 詠唱士", skills: PROTAGONIST_SKILLS, levelsObj: game.pSkills, levelsObjL2: game.pSkillsL2 || {}, levelsObjL3: game.pSkillsL3 || {}, theme: "sky", stroke: "#38bdf8", border: "border-sky-500/40", headerCls: "text-sky-300" },
+        { key: "h", title: "⚔️ クラリス", skills: HEROINE_SKILLS, levelsObj: game.hSkills, levelsObjL2: game.hSkillsL2 || {}, levelsObjL3: game.hSkillsL3 || {}, theme: "rose", stroke: "#fb7185", border: "border-rose-500/40", headerCls: "text-rose-300" }
       ];
-      if (celUnlocked) defs.push({ key: "c", title: "🔮 セレスティア", skills: CELESTIA_SKILLS, levelsObj: game.cSkills, theme: "purple", stroke: "#c084fc", border: "border-purple-500/40", headerCls: "text-purple-300" });
-      if (valUnlocked) defs.push({ key: "v", title: "🛡️ ヴァレリア", skills: VALERIA_SKILLS, levelsObj: game.vSkills, theme: "indigo", stroke: "#818cf8", border: "border-indigo-500/40", headerCls: "text-indigo-300" });
-      if (scaUnlocked) defs.push({ key: "s", title: "🥊 スカーレット", skills: SCARLET_SKILLS, levelsObj: game.sSkills, theme: "orange", stroke: "#fb923c", border: "border-orange-500/40", headerCls: "text-orange-300" });
+      if (celUnlocked) defs.push({ key: "c", title: "🔮 セレスティア", skills: CELESTIA_SKILLS, levelsObj: game.cSkills, levelsObjL2: game.cSkillsL2 || {}, levelsObjL3: game.cSkillsL3 || {}, theme: "purple", stroke: "#c084fc", border: "border-purple-500/40", headerCls: "text-purple-300" });
+      if (valUnlocked) defs.push({ key: "v", title: "🛡️ ヴァレリア", skills: VALERIA_SKILLS, levelsObj: game.vSkills, levelsObjL2: game.vSkillsL2 || {}, levelsObjL3: game.vSkillsL3 || {}, theme: "indigo", stroke: "#818cf8", border: "border-indigo-500/40", headerCls: "text-indigo-300" });
+      if (scaUnlocked) defs.push({ key: "s", title: "🥊 スカーレット", skills: SCARLET_SKILLS, levelsObj: game.sSkills, levelsObjL2: game.sSkillsL2 || {}, levelsObjL3: game.sSkillsL3 || {}, theme: "orange", stroke: "#fb923c", border: "border-orange-500/40", headerCls: "text-orange-300" });
 
       defs.forEach((def) => {
         const mode = skillColMode[def.key] || "combat";
+        const loopTierView = (mode === "combat") ? skillTreeLoopTab : 1;
+        const isHigherLoop = loopTierView >= 2;
         const filterFn = mode === "ability" ? isAbilitySkill : isCombatSkill;
-        const { skills: allSkills, levelsObj, theme, stroke } = def;
+        const { skills: allSkills, theme, stroke } = def;
+        const levelsObj = loopTierView === 3 ? def.levelsObjL3 : loopTierView === 2 ? def.levelsObjL2 : def.levelsObj;
+        const prevLevelsObj = loopTierView === 3 ? def.levelsObjL2 : loopTierView === 2 ? def.levelsObj : null;
         const skills = allSkills.filter(filterFn);
         const map = new Map(skills.map((s) => [s.id, s]));
         const subIds = new Set(skills.map((s) => s.id));
@@ -3684,13 +3823,15 @@
             const lv = levelsObj[sk.id] || 0;
             const effMaxLv = getEffectiveSkillMaxLv(sk);
             const isMax = lv >= effMaxLv;
-            const stageCap = (game && game.loop >= 2 && sk.maxLv > 1) ? effMaxLv : getSkillStageCap(sk);
+            const stageCap = isHigherLoop ? effMaxLv : getSkillStageCap(sk);
             const isStageCapped = !isMax && lv >= stageCap;
             const reqMet = sk.req.every((pid) => (levelsObj[pid] || 0) > 0);
-            const stageMet = (!sk.minStage || (game.maxStageUnlocked || 1) >= sk.minStage) && (!sk.minAreaClear || !!(game.clearedAreas && game.clearedAreas[sk.minAreaClear]));
-            const bondMet = !sk.minBond || (sk.id.startsWith("c_") ? getCelestiaBondLv() : sk.id.startsWith("v_") ? getValeriaBondLv() : getBondLv()) >= sk.minBond;
-            const extraMet = stageMet && bondMet;
-            const { currencyKey, cost } = getSkillCostInfo(sk, lv);
+            const prevMaxMet = !prevLevelsObj || (prevLevelsObj[sk.id] || 0) >= effMaxLv;
+            const stageMet = isHigherLoop ? true : ((!sk.minStage || (game.maxStageUnlocked || 1) >= sk.minStage) && (!sk.minAreaClear || !!(game.clearedAreas && game.clearedAreas[sk.minAreaClear])));
+            const bondMet = isHigherLoop ? true : (!sk.minBond || (sk.id.startsWith("c_") ? getCelestiaBondLv() : sk.id.startsWith("v_") ? getValeriaBondLv() : getBondLv()) >= sk.minBond);
+            const loop2Met = !sk.loop2Only || !!game.loop2Unlocked;
+            const extraMet = stageMet && bondMet && loop2Met && prevMaxMet;
+            const { currencyKey, cost } = getSkillCostInfo(sk, lv, loopTierView);
             const curBal = game[currencyKey] || 0;
             const canBuy = reqMet && extraMet && !isMax && !isStageCapped && curBal >= cost;
             const locked = !reqMet || !extraMet || isStageCapped;
@@ -3729,7 +3870,7 @@
             `;
 
             btn.addEventListener("mouseenter", (ev) => {
-              showSkillTooltip(sk, levelsObj, ev, btn);
+              showSkillTooltip(sk, levelsObj, ev, btn, loopTierView, prevLevelsObj);
               svg.querySelectorAll("path").forEach((p) => {
                 if (p.dataset.to === sk.id) {
                   p.setAttribute("stroke", "#fbbf24");
@@ -3740,23 +3881,23 @@
                 }
               });
             });
-            btn.addEventListener("mousemove", (ev) => showSkillTooltip(sk, levelsObj, ev, btn));
+            btn.addEventListener("mousemove", (ev) => showSkillTooltip(sk, levelsObj, ev, btn, loopTierView, prevLevelsObj));
             btn.addEventListener("mouseleave", () => {
               hideSkillTooltip();
               drawSkillTreeConnectors(grid);
             });
             btn.addEventListener("click", (ev) => {
               if (!canBuy) {
-                showSkillTooltip(sk, levelsObj, ev, btn);
+                showSkillTooltip(sk, levelsObj, ev, btn, loopTierView, prevLevelsObj);
                 return;
               }
               const maxLoops = skillBuyMult === "max" ? 999 : Number(skillBuyMult) || 1;
               let bought = 0;
               for (let i = 0; i < maxLoops; i++) {
                 const curLv = levelsObj[sk.id] || 0;
-                const capNow = (game && game.loop >= 2 && sk.maxLv > 1) ? effMaxLv : getSkillStageCap(sk);
+                const capNow = isHigherLoop ? effMaxLv : getSkillStageCap(sk);
                 if (curLv >= effMaxLv || curLv >= capNow) break;
-                const cInfo = getSkillCostInfo(sk, curLv);
+                const cInfo = getSkillCostInfo(sk, curLv, loopTierView);
                 if ((game[cInfo.currencyKey] || 0) < cInfo.cost) break;
                 game[cInfo.currencyKey] -= cInfo.cost;
                 levelsObj[sk.id] = curLv + 1;
@@ -3794,6 +3935,13 @@
       if (mb) {
         skillBuyMult = mb.dataset.skillmult === "max" ? "max" : Number(mb.dataset.skillmult) || 1;
         renderAllSkillTrees();
+        return;
+      }
+      const lb = ev.target && ev.target.closest ? ev.target.closest(".skill-loop-btn") : null;
+      if (lb) {
+        const reqL = Number(lb.dataset.skloop);
+        skillTreeLoopTab = reqL === 3 && game.loop3Unlocked ? 3 : reqL === 2 ? 2 : 1;
+        renderAllSkillTrees();
       }
     });
     function renderCamp(exprOverride = null) {
@@ -3810,11 +3958,12 @@
         });
         return list.length ? ` [${list.join(" ")}]` : "";
       };
-      const isL2 = (game.loop || 1) >= 2;
+      const curLoopNum = game.loop || 1;
       const loopBtn = document.getElementById("loopSwitchBtn");
       if (loopBtn) {
         loopBtn.classList.toggle("hidden", !game.loop2Unlocked);
-        loopBtn.textContent = isL2 ? "🔄 1周目へ切替" : "🔄 2周目へ切替";
+        const nextLoopNum = curLoopNum === 1 ? 2 : (curLoopNum === 2 && game.loop3Unlocked ? 3 : 1);
+        loopBtn.textContent = `🔄 ${nextLoopNum}周目へ切替`;
       }
       const tabCBtn = document.getElementById("tabSkillsCBtn");
       if (tabCBtn) tabCBtn.classList.toggle("hidden", !celUnlocked);
@@ -3899,7 +4048,7 @@
       const meetBerserkVal = document.getElementById("meetBerserkVal");
       const meetStatsGrid = document.getElementById("meetGirlStatsGrid");
       const meetWeaponEl = document.getElementById("meetGirlWeaponText");
-      if (meetInfoStage) meetInfoStage.textContent = `${isL2 ? "【2周目】" : ""}Stage ${game.stage} (最大${game.maxStageUnlocked})`;
+      if (meetInfoStage) meetInfoStage.textContent = `${curLoopNum >= 2 ? `【${curLoopNum}周目】` : ""}Stage ${game.stage} (最大${game.maxStageUnlocked})`;
       if (meetBerserkRow) meetBerserkRow.classList.toggle("hidden", showValMeet || showScaMeet);
       if (meetBerserkLbl) meetBerserkLbl.textContent = showCelMeet ? "⚡ 暴走率(セレ)" : "⚡ 暴走率";
       if (meetBerserkVal) meetBerserkVal.textContent = `${showCelMeet ? getCelestiaBerserkRate() : getBerserkRate()}%`;
@@ -4596,9 +4745,9 @@
         b.className = act ? "eq-girl-btn px-2 py-0.5 rounded-full bg-rose-600 text-white font-bold" : "eq-girl-btn px-2 py-0.5 rounded-full text-slate-300";
       });
 
-      const isL2Eq = (game.loop || 1) >= 2;
+      const loopNumEq = game.loop || 1;
       const eqStageEl = document.getElementById("equipStageBadge");
-      if (eqStageEl) eqStageEl.textContent = `${isL2Eq ? "【2周目】" : ""}Stage ${game.stage} (最大${game.maxStageUnlocked})`;
+      if (eqStageEl) eqStageEl.textContent = `${loopNumEq >= 2 ? `【${loopNumEq}周目】` : ""}Stage ${game.stage} (最大${game.maxStageUnlocked})`;
       const eqPlayerEl = document.getElementById("equipPlayerStatsText");
       if (eqPlayerEl) eqPlayerEl.textContent = `詠唱士: HP ${formatJpNum(stEq.pMaxHp)} / MP ${formatJpNum(stEq.pMaxMp)} / DEF ${formatJpNum(stEq.pDef)} / SPD ${formatJpNum(stEq.pSpd)} / 移動 ${stEq.pMove}マス`;
       const eqGirlTitleEl = document.getElementById("equipStatusGirlTitle");
@@ -5520,6 +5669,7 @@
     }
 
     function startGridStage(areaNum = 1) {
+      battleSessionId++;
       game.area = areaNum;
       if (areaNum === 1) {
         sortieLoot = { crystals: 0, sp: 0, weaponIds: [], armorIds: [] };
@@ -5558,7 +5708,10 @@
       const s45Mult = s35Mult * 320.0;
       let diffMult = isStage1_2 ? 1.65 : isStage1_3 ? 2.35 : isStage1_4 ? 3.15 : isStage2_5 ? s25Mult : isVolcanic ? (24.0 * Math.pow(1.68, areaNum - 1)) : isStage3_1 ? (s25Mult * 4.0) : isStage3_2 ? (s25Mult * 8.0) : isStage3_3 ? (s25Mult * 16.0) : isStage3_4 ? (s25Mult * 32.0) : isStage3_5 ? s35Mult : isStage4_1 ? (s35Mult * 5.0) : isStage4_2 ? (s35Mult * 10.0) : isStage4_3 ? (s35Mult * 20.0) : isStage4_4 ? (s35Mult * 40.0) : isStage4_5 ? s45Mult : isStage5_1 ? (s45Mult * 1.25) : isStage5_2 ? (s45Mult * 2.2) : isStage5_3 ? (s45Mult * 4.0) : isStage5_4 ? (s45Mult * 7.5) : isStage5_5 ? (s45Mult * 18.0) : isAbyssRealm ? (s45Mult * 18.0 * Math.pow(1.45, Math.max(0, game.stage - 5))) : Math.pow(1.85, game.stage - 1) * (1 + (areaNum - 1) * 0.45);
       if (game.loop >= 2) {
-        diffMult *= 10.0;
+        const l2Step = (Math.max(1, game.stage) - 1) * 5 + (Math.max(1, areaNum) - 1);
+        const l2Base = s45Mult * 12.0;
+        diffMult = l2Base * Math.pow(1.65, l2Step) * (areaNum === 5 ? 1.5 : 1.0) * 10.0;
+        if (game.loop >= 3) diffMult *= 10.0;
       }
       if (activeModeRun) {
         const modeScale = [1.0, 10.0, 22.0, 48.0, 100.0, 220.0][activeModeRun.diff || 1] || 10.0;
@@ -6962,7 +7115,7 @@
       }
 
       if (kind === "player") {
-        titleEl.textContent = "詠唱士（あなた）";
+        titleEl.textContent = "詠唱士";
         const hpPct = Math.max(0, Math.min(100, (game.player.hp / st.pMaxHp) * 100));
         const mpPct = Math.max(0, Math.min(100, (game.player.mp / st.pMaxMp) * 100));
         statsEl.innerHTML = `
@@ -6978,7 +7131,7 @@
         `;
         if (cmdsEl) cmdsEl.classList.remove("hidden");
       } else if (kind === "heroine") {
-        titleEl.textContent = game.heroine.isBerserk ? "クラリス【暴走中】" : "クラリス（終焉の少女）";
+        titleEl.textContent = game.heroine.isBerserk ? "クラリス【暴走中】" : "クラリス";
         const hpPct = Math.max(0, Math.min(100, (game.heroine.hp / st.hMaxHp) * 100));
         statsEl.innerHTML = `
           <div>
@@ -7890,7 +8043,9 @@
     }
 
     async function endGridTurn() {
-      if (gridState.isAnimating) return;
+      if (!gridState || gridState.aborted || gridState.isAnimating) return;
+      const mySession = battleSessionId;
+      const isTurnAborted = () => !gridState || gridState.aborted || mySession !== battleSessionId;
       gridState.isAnimating = true;
       gridState.mode = "idle";
       const st = getEffectiveStats();
@@ -7970,6 +8125,7 @@
         fieldActors.sort((a, b) => (b.spd - a.spd) || (b.tie - a.tie));
 
         for (const actor of fieldActors) {
+          if (isTurnAborted()) return;
           if (actor.type === "clarice") {
         // 1. Heroine AI (Incapacitated if HP <= 0 and not adjacent/joined with Protagonist)
         const clariceDownOnField = !!(gridState.heroineDisabled || game.heroine.down || game.heroine.hp <= 0);
@@ -8305,24 +8461,23 @@
                     const elemPick = turnElemPick;
                     if (elemPick.elem === "fire") {
                       const feverLv = cLv("c_fire_fever");
-                      const burnR = Math.max(1, aoeR) + feverLv * 2;
-                      const burnTurns = 3 + feverLv * 3;
-                      for (let fdy = -burnR; fdy <= burnR; fdy++) {
-                        for (let fdx = -burnR; fdx <= burnR; fdx++) {
-                          if (Math.abs(fdx) + Math.abs(fdy) > burnR + 1 && feverLv > 0) continue;
+                      const origR = Math.max(1, aoeR) + feverLv * 2;
+                      const fxR = feverLv > 0 ? Math.max(2, Math.round(origR * 0.55)) : Math.max(0, aoeR);
+                      const burnTurns = 3 + feverLv * 2;
+                      for (let fdy = -fxR; fdy <= fxR; fdy++) {
+                        for (let fdx = -fxR; fdx <= fxR; fdx++) {
+                          if (Math.abs(fdx) + Math.abs(fdy) > fxR) continue;
                           const fnx = tgt.x + fdx, fny = tgt.y + fdy;
                           if (fnx < 0 || fnx >= GRID_COLS || fny < 0 || fny >= GRID_ROWS) continue;
                           const fnt = gridState.tiles[fny][fnx];
                           if (fnt.terrain !== "wall" && fnt.terrain !== "void" && fnt.terrain !== "water" && fnt.terrain !== "frozen_water") {
                             fnt.elem = "fire";
                             fnt.turns = Math.max(fnt.turns || 0, burnTurns);
-                            if (Math.abs(fdx) <= Math.max(1, aoeR) && Math.abs(fdy) <= Math.max(1, aoeR)) {
-                              gridState.fieldFx.push({ type: "fire_burst", x: fnx * TILE_PX + TILE_PX / 2, y: fny * TILE_PX + TILE_PX / 2, size: 54, life: 24, maxLife: 24 });
-                            }
+                            gridState.fieldFx.push({ type: "fire_burst", x: fnx * TILE_PX + TILE_PX / 2, y: fny * TILE_PX + TILE_PX / 2, size: 54, life: 24, maxLife: 24 });
                           }
                         }
                       }
-                      if (feverLv > 0 && s === 0) addGridLog(`🔥 炎上フィーバー(Lv.${feverLv})！周囲${burnR}マスが${burnTurns}ターンの炎の海と化した！`);
+                      if (feverLv > 0 && s === 0) addGridLog(`🔥 炎上フィーバー(Lv.${feverLv})！着弾床が${burnTurns}ターンの炎に包まれた！`);
                     }
                     hitList.forEach((hEn) => {
                       const bossM = hEn.isBoss ? (0.09 * (1 + cLv("c_boss_pierce") * 0.06 + cLv("c_abyss_overload") * 0.08)) : 1.0;
@@ -8550,7 +8705,7 @@
               let totalAoeDmg = 0;
               let hitCnt = 0;
               for (const en of tauntedEnemies) {
-                if (en.hp <= 0 || en.reflectPhys) continue;
+                if (en.hp <= 0 || en.reflectPhys || en.spriteKey === "stage55_boss") continue;
                 if (tryEnemyEvade(en)) {
                   spawnFieldDamagePopup(en.x, en.y, "DODGE");
                   addGridLog(`💨 ${en.name} は聖盾断罪陣を回避した！`);
@@ -8574,7 +8729,7 @@
               }
             }
             // Adjacent shield bash if next to an enemy
-            const adjEnV = gridState.enemies.find((e) => e.hp > 0 && manhattan(at, e) <= 1);
+            const adjEnV = gridState.enemies.find((e) => e.hp > 0 && e.spriteKey !== "stage55_boss" && manhattan(at, e) <= 1);
             if (adjEnV && (!adjEnV.reflectPhys)) {
               const physRes = adjEnV.physRes || 1.0;
               const buffM = 1 + (gridState.valeriaBuffTurns > 0 ? (gridState.valeriaAtkBuff || 0) : 0);
@@ -8603,12 +8758,16 @@
             addGridLog("🥊 スカーレットはダウン中！（蘇生魔法MP45が必要）");
           } else {
             let scaChain = 0;
-            while (scaChain < 12 && !game.scarlet.down && game.scarlet.hp > 0) {
+            while (scaChain < 6 && !game.scarlet.down && game.scarlet.hp > 0) {
               const livingForSca = gridState.enemies.filter((e) => e.hp > 0);
               if (livingForSca.length === 0) break;
-              const physTargetsS = livingForSca.filter((e) => !e.reflectPhys);
+              const physTargetsS = livingForSca.filter((e) => !e.reflectPhys && e.spriteKey !== "stage55_boss");
               if (physTargetsS.length === 0) {
-                if (scaChain === 0) addGridLog("🛡️ スカーレットは完全物理反射を見抜き、突撃を控えて待機した！");
+                if (scaChain === 0) {
+                  addGridLog(livingForSca.some((e) => e.spriteKey === "stage55_boss")
+                    ? "⚡ スカーレットは【憎悪に満ちて打つ者】の威圧によりフィールド攻撃を封じられた！"
+                    : "🛡️ スカーレットは完全物理反射を見抜き、突撃を控えて待機した！");
+                }
                 break;
               }
               physTargetsS.sort((a, b) => manhattan(ab, a) - manhattan(ab, b));
@@ -8634,10 +8793,10 @@
                   stepTileEffects(ab, stepS.x, stepS.y, true);
                 }
               }
-              const adjEnS = gridState.enemies.find((e) => e.hp > 0 && !e.reflectPhys && manhattan(ab, e) <= 1);
+              const adjEnS = gridState.enemies.find((e) => e.hp > 0 && !e.reflectPhys && e.spriteKey !== "stage55_boss" && manhattan(ab, e) <= 1);
               if (!adjEnS) break;
               let killedS = false;
-              const shotsS = 1 + sLv("s_mach_rush");
+              const shotsS = Math.max(1, Math.ceil((1 + sLv("s_mach_rush")) / 2));
               for (let ss = 0; ss < shotsS && adjEnS.hp > 0; ss++) {
                 if (tryEnemyEvade(adjEnS)) {
                   spawnFieldDamagePopup(adjEnS.x, adjEnS.y, "DODGE");
@@ -8718,6 +8877,30 @@
             const minPartyDist = Math.min(manhattan(en, gridState.player), manhattan(en, gridState.heroine));
             if (en.hp >= en.maxHp && minPartyDist > 9) {
               continue;
+            }
+            if (en.spriteKey === "stage55_boss" && minPartyDist <= 6 && Math.random() < 0.10) {
+              const fGirls = [];
+              if (game.heroine && !game.heroine.down && game.heroine.hp > 0) fGirls.push({ key: "heroine", name: "クラリス", obj: game.heroine, maxHp: st.hMaxHp, pos: gridState.heroine });
+              if (game.celestia && !game.celestia.down && game.celestia.hp > 0 && gridState.allyMage) fGirls.push({ key: "celestia", name: "セレスティア", obj: game.celestia, maxHp: st.cMaxHp, pos: gridState.allyMage });
+              if (game.valeria && !game.valeria.down && game.valeria.hp > 0 && gridState.allyTank) fGirls.push({ key: "valeria", name: "ヴァレリア", obj: game.valeria, maxHp: st.vMaxHp, pos: gridState.allyTank });
+              if (game.scarlet && !game.scarlet.down && game.scarlet.hp > 0 && gridState.allyBrawler) fGirls.push({ key: "scarlet", name: "スカーレット", obj: game.scarlet, maxHp: st.sMaxHp, pos: gridState.allyBrawler });
+              if (fGirls.length > 0) {
+                const fv = fGirls[Math.floor(Math.random() * fGirls.length)];
+                const fDeja = Math.max(1, Math.round(fv.maxHp * 0.90));
+                fv.obj.hp = Math.max(0, fv.obj.hp - fDeja);
+                const fvx = fv.pos.x * TILE_PX + TILE_PX / 2, fvy = fv.pos.y * TILE_PX + TILE_PX / 2;
+                gridState.fieldFx.push({ type: "dark_fx", x: fvx, y: fvy, size: 74, life: 26, maxLife: 26 });
+                spawnFieldSparks(fvx, fvy, "#c084fc", 55);
+                spawnFieldDamagePopup(fv.pos.x, fv.pos.y, `Déjàvu-${formatJpNum(fDeja)}`);
+                triggerCutin("『Déjàvu』発動！！");
+                playBattleSfx("crit");
+                addGridLog(`👁️ ${en.name} の秘術【Déjàvu】！${fv.name} 1体に因果崩壊の ${formatJpNum(fDeja)} ダメージ！（反撃無効）`);
+                if (fv.obj.hp <= 0 && !tryValeriaLastStand(fv.key, true)) {
+                  fv.obj.down = true;
+                  addGridLog(`💀 ${fv.name} は【Déjàvu】によりダウン状態になった！`);
+                }
+                continue;
+              }
             }
             if (manhattan(en, gridState.player) <= 4 && manhattan(en, gridState.player) >= 2) {
               if (valAliveField && manhattan(gridState.allyTank, gridState.player) <= getValeriaCoverRange()) {
@@ -9259,6 +9442,19 @@
         const inCustomRange = opts.rangeMode === "range" && curIdx >= opts.startIdx && curIdx <= opts.endIdx;
         saveAll();
 
+        if (curArea === 5 && game.stage === 5 && (game.loop || 1) === 1 && !game.loop2Unlocked) {
+          game.loop2Unlocked = true;
+          saveAll();
+          if (inCustomRange) {
+            addGridLog("🏆 Stage 5-5 クリア！【2周目】が解放されました！（ミーティング画面から切替可能）");
+          }
+        } else if (curArea === 5 && game.stage === 5 && (game.loop || 1) === 2 && !game.loop3Unlocked) {
+          game.loop3Unlocked = true;
+          saveAll();
+          if (inCustomRange) {
+            addGridLog("🏆 2周目 Stage 5-5 クリア！【3周目】が解放されました！（ミーティング画面から切替可能）");
+          }
+        }
         if (inCustomRange) {
           const nextIdx = curIdx < opts.endIdx ? curIdx + 1 : opts.startIdx;
           const nextSa = idxToStageArea(nextIdx);
@@ -9296,6 +9492,34 @@
           saveReincState();
           showPachinkoClear(`${md.label} DIFF ${run.diff} CLEAR!!`).then(() => {
             showResultOrAuto(`${md.label} 難易度${run.diff} 制覇！`, `<p>2人出撃チャレンジを突破しました！</p>${rewardHtml}${unlockHtml}`, () => enterCamp(), `✨ ${md.label}(難易度${run.diff}) 制覇！`);
+          });
+        } else if (curArea === 5 && game.stage === 5 && (game.loop || 1) === 2 && !game.loop3Unlocked) {
+          game.loop3Unlocked = true;
+          saveAll();
+          showPachinkoClear(`LOOP 2 COMPLETE!!`).then(() => {
+            if (autoTestMode) {
+              showResultOrAuto(`2周目 Stage 5 制覇！！`, `<p>2周目の【憎悪に満ちて打つ者】を撃破しました！3周目が解放されました！</p>${rewardHtml}`, () => enterCamp(), `🏆 2周目 Stage 5 制覇！！（3周目解放）`);
+            } else {
+              showInfoModal(
+                "🏆 2周目 Stage 5 制覇！！ 3周目解放",
+                `<p>2周目の【憎悪に満ちて打つ者】を撃破し、<strong>3周目（敵さらに10倍・3周目スキル効果16倍）</strong>が解放されました！</p>
+                 ${rewardHtml}
+                 <p class="text-fuchsia-300 text-xs mt-2">※能力・装備・転生ボーナスはすべて引き継がれます。ミーティング画面からいつでも1〜3周目を切り替え可能です。</p>
+                 <div class="mt-3 flex flex-col gap-2">
+                   <button id="enterLoop3NowBtn" type="button" class="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:from-fuchsia-500 hover:to-purple-500 text-white font-bold text-xs">🔥 3周目へ進む（能力引継ぎ）</button>
+                 </div>`,
+                () => enterCamp()
+              );
+              setTimeout(() => {
+                const l3Btn = document.getElementById("enterLoop3NowBtn");
+                if (l3Btn) l3Btn.addEventListener("click", () => {
+                  const m = document.getElementById("infoModal");
+                  if (m) m.classList.add("hidden");
+                  switchGameLoop(3);
+                  enterCamp();
+                });
+              }, 30);
+            }
           });
         } else if (curArea === 5 && game.stage === 5 && (game.loop || 1) === 1) {
           game.loop2Unlocked = true;
@@ -9590,6 +9814,8 @@
     }
 
     function startCombat(enemy, initiator, dist) {
+      const campSec = document.getElementById("campScreen");
+      if ((gridState && gridState.aborted) || (campSec && !campSec.classList.contains("hidden"))) return;
       battleFx.busy = false;
       const st = getEffectiveStats();
       const linkR = getLinkRange();
@@ -10068,6 +10294,8 @@
           } else if (cmdId === "retreat_combat") {
             getLivingBattleEnemies().forEach((e) => { e.retreatSkipTurns = 2; });
             if (combatState && combatState.enemy) combatState.enemy.retreatSkipTurns = 2;
+            combatState = null;
+            battleFx.busy = false;
             addGridLog("🏃 バトルから撤退し盤上へ戻った。（2ターン再接敵を回避）");
             showScreen("grid");
             renderGrid();
@@ -10264,6 +10492,43 @@
           if (getLivingBattleEnemies().length > 0 && valCanAct) {
             combatState.logs.unshift(`🛡️ ${!isValBattle ? "救援" : ""}ヴァレリアは聖盾を構えて反撃に備えている！`);
             renderCombatUI();
+            if (vLv("v_komorebi_l2") > 0) {
+              const kTargets = getLivingBattleEnemies().filter((e) => !e.reflectPhys && e.spriteKey !== "stage55_boss");
+              if (kTargets.length > 0) {
+                const vDefBuffed = Math.round(st.vDef * (1 + (combatState.defBuff || 0)));
+                const aoeMult = 1.2 + vLv("v_taunt_aoe") * 0.35;
+                const buffM = 1 + (combatState.atkBuff || 0);
+                let totalKomorebiDmg = 0;
+                let hitKomorebiCnt = 0;
+                for (const tEn of kTargets) {
+                  const tIdx = Math.max(0, battleEnemies.indexOf(tEn));
+                  if (tryEnemyEvade(tEn)) {
+                    spawnPopup("enemy", "DODGE!", "#cbd5e1", tIdx);
+                    combatState.logs.unshift(`💨 ${tEn.name} は世界樹の木漏れ日を回避した！`);
+                    continue;
+                  }
+                  const physRes = tEn.physRes || 1.0;
+                  const rawDmg = Math.max(1, Math.round((vDefBuffed * aoeMult + st.vAtk * 0.4) * physRes * buffM * 0.2));
+                  const dmg = capEnemySingleHit(tEn, rawDmg);
+                  tEn.hp = Math.max(0, tEn.hp - dmg);
+                  totalKomorebiDmg += dmg;
+                  hitKomorebiCnt++;
+                  spawnPopup("enemy", `-${formatJpNum(dmg)}`, "#86efac", tIdx);
+                  if (tEn.hp <= 0 && tEn.isBattleCompanion) {
+                    recordEnemyDefeat(tEn.spriteKey);
+                    combatState.logs.unshift(`💥 ${tEn.name} を撃破した！`);
+                  }
+                }
+                if (hitKomorebiCnt > 0) {
+                  battleFx.enemyShake = 10;
+                  battleFx.screenShake = 8;
+                  playBattleSfx("slash");
+                  combatState.logs.unshift(`🌳 ${!isValBattle ? "救援" : ""}ヴァレリアの世界樹の木漏れ日！敵${hitKomorebiCnt}体に光の範囲攻撃（合計 ${formatJpNum(totalKomorebiDmg)} ダメージ・1/5威力）！`);
+                }
+                renderCombatUI();
+                await sleepMs(160 * getBattleDurMult());
+              }
+            }
           }
           const scaCanAct = isScaBattle && combatState.heroinePresent && game.scarlet && !game.scarlet.down && game.scarlet.hp > 0;
           if (getLivingBattleEnemies().length > 0 && scaCanAct) {
@@ -10459,6 +10724,37 @@
 
         async function executeSingleEnemyAttack(en, enIdx) {
           if (!en || en.hp <= 0) return;
+          if (en.spriteKey === "stage55_boss" && Math.random() < 0.10) {
+            const girlPool = [];
+            if (game.heroine && !game.heroine.down && game.heroine.hp > 0) girlPool.push({ key: "clarice", name: "クラリス", obj: game.heroine, maxHp: st.hMaxHp });
+            if (game.celestia && !game.celestia.down && game.celestia.hp > 0 && pLv("unlock_ally") > 0) girlPool.push({ key: "celestia", name: "セレスティア", obj: game.celestia, maxHp: st.cMaxHp });
+            if (game.valeria && !game.valeria.down && game.valeria.hp > 0 && pLv("unlock_tank") > 0) girlPool.push({ key: "valeria", name: "ヴァレリア", obj: game.valeria, maxHp: st.vMaxHp });
+            if (game.scarlet && !game.scarlet.down && game.scarlet.hp > 0 && isScarletUnlocked()) girlPool.push({ key: "scarlet", name: "スカーレット", obj: game.scarlet, maxHp: st.sMaxHp });
+            if (girlPool.length > 0) {
+              const victim = girlPool[Math.floor(Math.random() * girlPool.length)];
+              const dejaDmg = Math.max(1, Math.round(victim.maxHp * 0.90));
+              victim.obj.hp = Math.max(0, victim.obj.hp - dejaDmg);
+              triggerCutin("『Déjàvu』発動！！");
+              playBattleSfx("crit");
+              spawnPopup("ally", `Déjàvu -${formatJpNum(dejaDmg)}`, "#c084fc");
+              combatState.logs.unshift(`👁️ ${en.name} の秘術【Déjàvu】！${victim.name} 1体に因果崩壊の ${formatJpNum(dejaDmg)} ダメージ！（庇い・反撃無効）`);
+              if (victim.obj.hp <= 0 && !tryValeriaLastStand(victim.key === "clarice" ? "heroine" : victim.key, false)) {
+                victim.obj.down = true;
+                if ((victim.key === "clarice" && !isCelBattle && !isValBattle && !isScaBattle) ||
+                    (victim.key === "celestia" && isCelBattle) ||
+                    (victim.key === "valeria" && isValBattle) ||
+                    (victim.key === "scarlet" && isScaBattle)) {
+                  combatState.heroinePresent = false;
+                }
+                combatState.logs.unshift(`💀 ${victim.name} は【Déjàvu】によりダウン状態になった！`);
+                addGridLog(`💀 ${victim.name} は【Déjàvu】によりダウン状態になった！`);
+                renderCombatCommands();
+              }
+              renderCombatUI();
+              await animateEnemyLunge();
+              return;
+            }
+          }
           const allyAlive = isCelBattle
             ? (game.celestia && !game.celestia.down && game.celestia.hp > 0)
             : isValBattle
@@ -11885,7 +12181,9 @@
     if (loopSwitchBtnEl) {
       loopSwitchBtnEl.addEventListener("click", () => {
         if (!game || !game.loop2Unlocked) return;
-        switchGameLoop((game.loop || 1) >= 2 ? 1 : 2);
+        const curL = game.loop || 1;
+        const nextL = curL === 1 ? 2 : (curL === 2 && game.loop3Unlocked ? 3 : 1);
+        switchGameLoop(nextL);
       });
     }
     document.querySelectorAll(".eq-girl-btn").forEach((b) => {
@@ -12806,7 +13104,7 @@
       if (fb) fb.classList.add("hidden");
       if (sum) {
         if (game) {
-          sum.innerHTML = `<div>現在データ: <strong class="text-amber-300">${(game.loop || 1) >= 2 ? "2周目 " : ""}Stage ${game.stage} - Area ${game.area}/5</strong> ｜ 転生: <strong class="text-fuchsia-300">${formatJpNum(reincState.reincCount || 0)}回</strong></div><div class="text-[11px] text-slate-400">最終ブラウザ保存: ${lastSavedAtStr || "未保存/ロード済"}</div>`;
+          sum.innerHTML = `<div>現在データ: <strong class="text-amber-300">${(game.loop || 1) >= 2 ? `${game.loop}周目 ` : ""}Stage ${game.stage} - Area ${game.area}/5</strong> ｜ 転生: <strong class="text-fuchsia-300">${formatJpNum(reincState.reincCount || 0)}回</strong></div><div class="text-[11px] text-slate-400">最終ブラウザ保存: ${lastSavedAtStr || "未保存/ロード済"}</div>`;
         } else {
           sum.innerHTML = `<div>現在プレイ中のデータはありません（タイトル画面からコードを読み込むこともできます）</div>`;
         }
