@@ -337,37 +337,6 @@
                 </div>
                 <div id="crystalCostText" class="text-[11px] text-slate-300/90">50星晶で全体ステータスを底上げ</div>
               </div>
-              <div class="hidden p-2.5 rounded-xl bg-slate-900/85 border border-rose-500/40 space-y-1.5 shadow-sm">
-                <div class="flex items-center justify-between gap-1">
-                  <span class="font-bold text-xs text-rose-300 flex items-center gap-1"><i data-lucide="repeat" class="w-3.5 h-3.5"></i>通貨変換 (100:1)</span>
-                  <div class="flex gap-1">
-                    <button id="convertCrys1Btn" type="button" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold">×1</button>
-                    <button id="convertCrys10Btn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-bold">×10</button>
-                  </div>
-                </div>
-                <div class="text-[11px] text-slate-300/90">星晶100 → 紅蓮晶1（×10は1000→10）</div>
-                <div class="flex items-center justify-between gap-1 pt-1.5 border-t border-slate-800">
-                  <span class="font-bold text-[11px] text-cyan-300">紅蓮晶100 → 蒼海晶1</span>
-                  <div class="flex gap-1">
-                    <button id="convertCrys2To3_1Btn" type="button" class="px-2 py-0.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-[11px] font-bold">×1</button>
-                    <button id="convertCrys2To3_10Btn" type="button" class="px-2 py-0.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold">×10</button>
-                  </div>
-                </div>
-                <div class="flex items-center justify-between gap-1 pt-1.5 border-t border-slate-800">
-                  <span class="font-bold text-[11px] text-yellow-300">蒼海晶100 → 雷鳴晶1</span>
-                  <div class="flex gap-1">
-                    <button id="convertCrys3To4_1Btn" type="button" class="px-2 py-0.5 rounded-lg bg-yellow-600 hover:bg-yellow-500 text-white text-[11px] font-bold">×1</button>
-                    <button id="convertCrys3To4_10Btn" type="button" class="px-2 py-0.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-bold">×10</button>
-                  </div>
-                </div>
-                <div class="flex items-center justify-between gap-1 pt-1.5 border-t border-slate-800">
-                  <span class="font-bold text-[11px] text-purple-300">雷鳴晶100 → 魔界晶1</span>
-                  <div class="flex gap-1">
-                    <button id="convertCrys4To5_1Btn" type="button" class="px-2 py-0.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-[11px] font-bold">×1</button>
-                    <button id="convertCrys4To5_10Btn" type="button" class="px-2 py-0.5 rounded-lg bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-[11px] font-bold">×10</button>
-                  </div>
-                </div>
-              </div>
             </div>
 
             <div id="campDialogueBox" class="hidden pt-1 space-y-2.5">
@@ -12840,54 +12809,6 @@
     }
     document.getElementById("crystalBoostBtn").addEventListener("click", () => doCrystalBoost(1));
     document.getElementById("crystalBoost10Btn").addEventListener("click", () => doCrystalBoost(10));
-
-    function doConvertCurrency(times) {
-      const need = 100 * times;
-      if (game.crystals < need) { showInfoModal("星晶不足", `紅蓮晶×${times}への変換には星晶 ${need} 個必要です。`); return; }
-      game.crystals -= need;
-      game.crystals2 = (game.crystals2 || 0) + times;
-      playBattleSfx("buff");
-      saveAll();
-      renderCamp("happy");
-    }
-    document.getElementById("convertCrys1Btn").addEventListener("click", () => doConvertCurrency(1));
-    document.getElementById("convertCrys10Btn").addEventListener("click", () => doConvertCurrency(10));
-
-    function doConvertCurrency2To3(times) {
-      const need = 100 * times;
-      if ((game.crystals2 || 0) < need) { showInfoModal("紅蓮晶不足", `蒼海晶×${times}への変換には紅蓮晶 ${need} 個必要です。`); return; }
-      game.crystals2 -= need;
-      game.crystals3 = (game.crystals3 || 0) + times;
-      playBattleSfx("buff");
-      saveAll();
-      renderCamp("happy");
-    }
-    document.getElementById("convertCrys2To3_1Btn").addEventListener("click", () => doConvertCurrency2To3(1));
-    document.getElementById("convertCrys2To3_10Btn").addEventListener("click", () => doConvertCurrency2To3(10));
-
-    function doConvertCurrency3To4(times) {
-      const need = 100 * times;
-      if ((game.crystals3 || 0) < need) { showInfoModal("蒼海晶不足", `雷鳴晶×${times}への変換には蒼海晶 ${need} 個必要です。`); return; }
-      game.crystals3 -= need;
-      game.crystals4 = (game.crystals4 || 0) + times;
-      playBattleSfx("buff");
-      saveAll();
-      renderCamp("happy");
-    }
-    document.getElementById("convertCrys3To4_1Btn").addEventListener("click", () => doConvertCurrency3To4(1));
-    document.getElementById("convertCrys3To4_10Btn").addEventListener("click", () => doConvertCurrency3To4(10));
-
-    function doConvertCurrency4To5(times) {
-      const need = 100 * times;
-      if ((game.crystals4 || 0) < need) { showInfoModal("雷鳴晶不足", `魔界晶×${times}への変換には雷鳴晶 ${need} 個必要です。`); return; }
-      game.crystals4 -= need;
-      game.crystals5 = (game.crystals5 || 0) + times;
-      playBattleSfx("buff");
-      saveAll();
-      renderCamp("happy");
-    }
-    document.getElementById("convertCrys4To5_1Btn").addEventListener("click", () => doConvertCurrency4To5(1));
-    document.getElementById("convertCrys4To5_10Btn").addEventListener("click", () => doConvertCurrency4To5(10));
 
     function applySynthesisRank(base) {
       if (base.plus >= 4) {
