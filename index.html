@@ -194,26 +194,10 @@
           </div>
         </div>
 
-        <div class="lg:col-span-4 grid grid-cols-4 sm:grid-cols-7 gap-1.5 text-center">
+        <div class="lg:col-span-4 grid grid-cols-3 gap-1.5 text-center">
           <div class="p-2 rounded-xl bg-slate-900/70 border border-amber-500/30">
-            <div id="campGoldLbl" class="text-[10px] text-amber-200/80">星晶(S1)</div>
+            <div id="campGoldLbl" class="text-[10px] text-amber-200/80">星晶</div>
             <div id="campGoldVal" class="text-xs sm:text-sm font-bold text-amber-300 tabular-nums">120</div>
-          </div>
-          <div class="p-2 rounded-xl bg-slate-900/70 border border-rose-500/30">
-            <div id="campGold2Lbl" class="text-[10px] text-rose-200/80">紅蓮晶(S2)</div>
-            <div id="campGold2Val" class="text-xs sm:text-sm font-bold text-rose-300 tabular-nums">0</div>
-          </div>
-          <div class="p-2 rounded-xl bg-slate-900/70 border border-cyan-500/30">
-            <div id="campGold3Lbl" class="text-[10px] text-cyan-200/80">蒼海晶(S3)</div>
-            <div id="campGold3Val" class="text-xs sm:text-sm font-bold text-cyan-300 tabular-nums">0</div>
-          </div>
-          <div class="p-2 rounded-xl bg-slate-900/70 border border-yellow-500/30">
-            <div id="campGold4Lbl" class="text-[10px] text-yellow-200/80">雷鳴晶(S4)</div>
-            <div id="campGold4Val" class="text-xs sm:text-sm font-bold text-yellow-300 tabular-nums">0</div>
-          </div>
-          <div class="p-2 rounded-xl bg-slate-900/70 border border-purple-500/30">
-            <div id="campGold5Lbl" class="text-[10px] text-purple-200/80">魔界晶(S5)</div>
-            <div id="campGold5Val" class="text-xs sm:text-sm font-bold text-purple-300 tabular-nums">0</div>
           </div>
           <div class="p-2 rounded-xl bg-slate-900/70 border border-sky-500/30">
             <div class="text-[10px] text-sky-200/80">SP(自動)</div>
@@ -223,7 +207,6 @@
             <div class="text-[10px] text-emerald-200/80">AP</div>
             <div id="campApVal" class="text-xs sm:text-sm font-bold text-emerald-300 tabular-nums">3</div>
           </div>
-
         </div>
 
         <div class="lg:col-span-3 flex flex-col gap-2">
@@ -354,7 +337,7 @@
                 </div>
                 <div id="crystalCostText" class="text-[11px] text-slate-300/90">50星晶で全体ステータスを底上げ</div>
               </div>
-              <div class="p-2.5 rounded-xl bg-slate-900/85 border border-rose-500/40 space-y-1.5 shadow-sm">
+              <div class="hidden p-2.5 rounded-xl bg-slate-900/85 border border-rose-500/40 space-y-1.5 shadow-sm">
                 <div class="flex items-center justify-between gap-1">
                   <span class="font-bold text-xs text-rose-300 flex items-center gap-1"><i data-lucide="repeat" class="w-3.5 h-3.5"></i>通貨変換 (100:1)</span>
                   <div class="flex gap-1">
@@ -416,7 +399,7 @@
       <div id="campSkillsPanel" class="hidden glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
         <div class="flex items-center justify-between flex-wrap gap-2">
           <div>
-            <h3 class="font-bold text-sm sm:text-base text-white">🌳 スキルツリー（<span class="st-c1-lbl">星晶</span>: <span id="skillTreeSpAll" class="text-amber-300 font-extrabold">0</span> / <span class="st-c2-lbl">紅蓮晶</span>: <span id="skillTreeC2All" class="text-rose-300 font-extrabold">0</span> / <span class="st-c3-lbl">蒼海晶</span>: <span id="skillTreeC3All" class="text-cyan-300 font-extrabold">0</span> / <span class="st-c4-lbl">雷鳴晶</span>: <span id="skillTreeC4All" class="text-yellow-300 font-extrabold">0</span> / <span class="st-c5-lbl">魔界晶</span>: <span id="skillTreeC5All" class="text-purple-300 font-extrabold">0</span>）</h3>
+            <h3 class="font-bold text-sm sm:text-base text-white">🌳 スキルツリー（<span class="st-c1-lbl">星晶</span>: <span id="skillTreeSpAll" class="text-amber-300 font-extrabold">0</span>）</h3>
             <p class="text-[11px] text-slate-400">アイコンにカーソルを乗せると詳細を表示し、クリックで強化できます。</p>
           </div>
           <div class="flex items-center gap-3 flex-wrap">
@@ -959,7 +942,7 @@
             <span>詠唱士のMPが <strong class="text-rose-300">30%以下</strong> になったら自動撤退する</span>
           </label>
           <div class="text-[11px] text-slate-400">
-            ※自動行動はクリア済みのエリアで「🤖 自動」ボタンからONにできます（Stage 1: 星晶 50 / Stage 2: 紅蓮晶 10 / Stage 3: 蒼海晶 10 / Stage 4: 雷鳴晶 10・デバッグ解除時は無料）。開始〜終了を指定するとその連続区間を周回します（1と3のような飛び地指定はできません）。
+            ※自動行動はクリア済みのエリアで「🤖 自動」ボタンからONにできます（星晶を消費・ステージ上昇で必要数が増加・デバッグ解除時は無料）。開始〜終了を指定するとその連続区間を周回します（1と3のような飛び地指定はできません）。
           </div>
         </div>
         <button id="saveAutoOptionsBtn" type="button" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm">設定を保存</button>
@@ -1070,7 +1053,7 @@
       { id: "r_mode_crimson", name: "S2-紅モード解放", icon: "❤️", maxLv: 1, cost: () => 5, desc: () => `S2-紅（選んだ少女＋詠唱士でS2-5に挑戦・難易度1〜5）。難易度5突破でその少女のATK×5` },
       { id: "r_mode_azure", name: "S3-蒼モード解放", icon: "💙", maxLv: 1, cost: () => 5, desc: () => `S3-蒼（選んだ少女＋詠唱士でS3-5に挑戦・難易度1〜5）。難易度5突破でその少女の魔法ATK×5` },
       { id: "r_mode_violet", name: "S4-紫モード解放", icon: "💜", maxLv: 1, cost: () => 5, desc: () => `S4-紫（選んだ少女＋詠唱士でS4-5に挑戦・難易度1〜5）。難易度5突破でその少女の会心率+50%＆会心ダメ×5` },
-      { id: "r_crystal_alchemy", name: "星界結晶の加護", icon: "🔮", maxLv: 5, cost: (lv) => 2 + lv * 2, desc: (lv) => `紅蓮/蒼海/雷鳴/魔界晶の獲得量+${lv * 25}%＆装備ドロップ率+${lv * 5}%` },
+      { id: "r_crystal_alchemy", name: "星界結晶の加護", icon: "🔮", maxLv: 5, cost: (lv) => 2 + lv * 2, desc: (lv) => `星晶の獲得量+${lv * 25}%＆装備ドロップ率+${lv * 5}%` },
       { id: "r_starter_pack", name: "天界の初期軍資金", icon: "👑", maxLv: 3, cost: (lv) => [2, 5, 10][lv] || 10, desc: (lv) => `転生直後から初期SP(+${lv===1?30:lv===2?100:lv>=3?300:0})＆初期星晶(+${lv * 100})付与、Lv2以上でS1から自動周回解放` },
       { id: "r_keep_equip", name: "魂の武具継承", icon: "⚔️", maxLv: 1, cost: () => 6, desc: () => `転生しても所持武器・防具・指輪をすべて引き継ぐ` },
       { id: "r_keep_bond", name: "魂の絆継承", icon: "💖", maxLv: 1, cost: () => 5, desc: () => `転生しても全ヒロイン（クラリス・セレスティア・ヴァレリア・スカーレット）の絆レベル・絆EXPをすべて引き継ぐ` },
@@ -1220,21 +1203,19 @@
       }
       return boughtCount;
     }
+    function getStageStoneMult(stg) {
+      const s = Math.max(1, Math.min(5, stg || (game && game.stage) || 1));
+      return Math.pow(10, s - 1);
+    }
+    function getLoopStoneMult(lp) {
+      const l = Math.max(1, Math.min(5, lp || (game && game.loop) || 1));
+      return Math.pow(35, l - 1);
+    }
     function getActiveStoneKey(currencyKey = "crystals") {
-      const baseKey = currencyKey.replace(/_l[2-5]$/, "");
-      const lp = Math.max(1, Math.min(5, (game && game.loop) || 1));
-      if (lp >= 2) return `${baseKey}_l${lp}`;
-      return baseKey;
+      return "crystals";
     }
     function getStoneDisplayName(currencyKey = "crystals") {
-      const map = {
-        crystals: "星晶", crystals2: "紅蓮晶", crystals3: "蒼海晶", crystals4: "雷鳴晶", crystals5: "魔界晶",
-        crystals_l2: "星晶2", crystals2_l2: "紅蓮晶2", crystals3_l2: "蒼海晶2", crystals4_l2: "雷鳴晶2", crystals5_l2: "魔界晶2",
-        crystals_l3: "星晶3", crystals2_l3: "紅蓮晶3", crystals3_l3: "蒼海晶3", crystals4_l3: "雷鳴晶3", crystals5_l3: "魔界晶3",
-        crystals_l4: "星晶4", crystals2_l4: "紅蓮晶4", crystals3_l4: "蒼海晶4", crystals4_l4: "雷鳴晶4", crystals5_l4: "魔界晶4",
-        crystals_l5: "星晶5", crystals2_l5: "紅蓮晶5", crystals3_l5: "蒼海晶5", crystals4_l5: "雷鳴晶5", crystals5_l5: "魔界晶5"
-      };
-      return map[currencyKey] || "星晶";
+      return "星晶";
     }
     function isLoopUnlocked(lp) {
       if (!game) return lp === 1;
@@ -1281,10 +1262,12 @@
     }
     function gainStones(baseAmt, trackSortie = true, currencyKey = "crystals") {
       if (!game) return 0;
-      const actualKey = getActiveStoneKey(currencyKey);
+      const actualKey = "crystals";
       const bonus = (reincState.reincCount || 0) > 0 ? (reincState.spBonus || 0) : 0;
       if (baseAmt <= 0 && bonus <= 0) return 0;
-      const raw = baseAmt + bonus;
+      const stageMult = getStageStoneMult(game.stage);
+      const loopMult = getLoopStoneMult(game.loop);
+      const raw = (baseAmt + bonus) * stageMult * loopMult;
       const mult = 1 + rLv("r_stone_boost") * 0.10;
       const finalAmt = Math.ceil(raw * mult);
       game[actualKey] = (game[actualKey] || 0) + finalAmt;
@@ -2278,7 +2261,7 @@
       { id: "c_abyss_overload", cat: "elem_dark", name: "深淵魔導・極限解放", maxLv: 40, baseCost: 2, req: ["c_berserk_amp"], minStage: 4, desc: (lv) => `セレスティア魔法ATK +${lv * 45}% / 対ボス魔法貫通 +${lv * 8}%` },
 
       // ✨ 便利機能
-      { id: "c_mp_share", cat: "utility", name: "魔力共有・共鳴", maxLv: 1, baseCost: 1, req: ["c_mp_pool"], minStage: 4, desc: () => `【要: 雷鳴晶100,000】セレスティアと詠唱士が相互にMPを共有（どちらかがMP不足時に自動融通）` },
+      { id: "c_mp_share", cat: "utility", name: "魔力共有・共鳴", maxLv: 1, baseCost: 1, req: ["c_mp_pool"], minStage: 4, desc: () => `【要: 星晶100万】セレスティアと詠唱士が相互にMPを共有（どちらかがMP不足時に自動融通）` },
       { id: "c_aoe_hunt", cat: "utility", name: "殲滅魔導・陣形捕捉", maxLv: 10, baseCost: 2, req: ["c_chant_spd"], desc: (lv) => `敵集団へ積極進軍し最大巻き込み位置を狙う（被ダメ-${Math.min(50, lv * 5)}%）` },
       { id: "c_range_plus", cat: "utility", name: "遠隔魔導・射程拡張", maxLv: 8, baseCost: 2, req: ["c_aoe_hunt"], desc: (lv) => `フィールド攻撃射程 +${lv}マス（現在: ${getCelestiaCastRange()}マス）` },
       { id: "c_arcana_double", cat: "utility", name: "秘儀・星天二重奏", maxLv: 10, baseCost: 3, req: ["c_range_plus"], minStage: 2, desc: (lv) => `盤上で${Math.min(100, lv * 10)}%の確率で1ターンに2回行動する` },
@@ -2774,9 +2757,30 @@
             [3, 4, 5].forEach((lp) => {
               if (!game.loopProgress[lp]) game.loopProgress[lp] = { stage: 1, area: 1, maxStageUnlocked: 1, clearedAreas: {} };
             });
-            ["crystals_l2", "crystals2_l2", "crystals3_l2", "crystals4_l2", "crystals5_l2", "crystals_l3", "crystals2_l3", "crystals3_l3", "crystals4_l3", "crystals5_l3", "crystals_l4", "crystals2_l4", "crystals3_l4", "crystals4_l4", "crystals5_l4", "crystals_l5", "crystals2_l5", "crystals3_l5", "crystals4_l5", "crystals5_l5"].forEach((k) => {
-              if (typeof game[k] !== "number") game[k] = 0;
+            // Migrate legacy multi-stone / loop-stone balances into unified crystals (星晶)
+            const legacyStoneDefs = [
+              { k: "crystals2", w: 10 }, { k: "crystals3", w: 100 }, { k: "crystals4", w: 1000 }, { k: "crystals5", w: 10000 }
+            ];
+            for (let lp = 2; lp <= 5; lp++) {
+              const lw = Math.pow(35, lp - 1);
+              legacyStoneDefs.push(
+                { k: `crystals_l${lp}`, w: lw },
+                { k: `crystals2_l${lp}`, w: 10 * lw },
+                { k: `crystals3_l${lp}`, w: 100 * lw },
+                { k: `crystals4_l${lp}`, w: 1000 * lw },
+                { k: `crystals5_l${lp}`, w: 10000 * lw }
+              );
+            }
+            let migratedStoneSum = 0;
+            legacyStoneDefs.forEach(({ k, w }) => {
+              if (typeof game[k] === "number" && game[k] > 0) {
+                migratedStoneSum += Math.round(game[k] * w);
+              }
+              game[k] = 0;
             });
+            if (migratedStoneSum > 0) {
+              game.crystals = (game.crystals || 0) + migratedStoneSum;
+            }
             if (!Array.isArray(game.historyLogs)) game.historyLogs = [];
             if (!game.autoOptions) game.autoOptions = { rangeMode: "normal", startIdx: 1, endIdx: 5, retreatLowMp: true, mpThreshold: 30 };
             if (!game.cSkills) game.cSkills = {};
@@ -3076,24 +3080,8 @@
       const triumphTag = isTauntTriumph ? ` [🏆聖盾凱旋+${vLv("v_triumph") * 10}%]` : "";
       let gainedAmt = 0;
       let cName = "星晶";
-      if (game.stage >= 5) {
-        const base = Math.round((4 + game.area * 2) * (en.isBoss ? 3 : 1) * wisMult * calcStageCrystalsMult() * triumphMult);
-        gainedAmt = gainStones(base, true, "crystals5");
-        cName = "魔界晶";
-      } else if (game.stage >= 4) {
-        const base = Math.round((4 + game.area * 2) * (en.isBoss ? 3 : 1) * wisMult * calcStageCrystalsMult() * triumphMult);
-        gainedAmt = gainStones(base, true, "crystals4");
-        cName = "雷鳴晶";
-      } else if (game.stage >= 3) {
-        const base = Math.round((4 + game.area * 2) * (en.isBoss ? 3 : 1) * wisMult * calcStageCrystalsMult() * triumphMult);
-        gainedAmt = gainStones(base, true, "crystals3");
-        cName = "蒼海晶";
-      } else if (game.stage >= 2) {
-        const base = Math.round((4 + game.area * 2) * (en.isBoss ? 3 : 1) * wisMult * calcStageCrystalsMult() * triumphMult);
-        gainedAmt = gainStones(base, true, "crystals2");
-        cName = "紅蓮晶";
-      } else {
-        const base = Math.round((25 + game.stage * 18) * (1 + (game.area - 1) * 0.35) * (en.isBoss ? 2.5 : 1) * wisMult * triumphMult);
+      {
+        const base = Math.round((25 + game.stage * 18) * (1 + (game.area - 1) * 0.35) * (en.isBoss ? 2.5 : 1) * wisMult * calcStageCrystalsMult() * triumphMult);
         gainedAmt = gainStones(base, true, "crystals");
         cName = "星晶";
       }
@@ -3615,7 +3603,7 @@
     }
     function getSkillCostInfo(sk, lv, forceLoopTier = false) {
       if (sk && sk.id === "c_mp_share") {
-        return { currencyKey: "crystals4", currencyLabel: "雷鳴晶", cost: 100000, useS2: false, useS3: false, isLoop2Tier: false, loopTier: 1 };
+        return { currencyKey: "crystals", currencyLabel: "星晶", cost: 1000000, useS2: false, useS3: false, isLoop2Tier: false, loopTier: 1 };
       }
       const loopTier = typeof forceLoopTier === "number" ? forceLoopTier : (forceLoopTier ? 2 : ((sk && sk.loop2Only) ? 2 : 1));
       const clampedTier = Math.max(1, Math.min(5, loopTier));
@@ -3628,22 +3616,23 @@
       const useS4 = !useS5 && ((sk.minStage && sk.minStage >= 4) || calcLv >= 30);
       const useS3 = !useS5 && !useS4 && ((sk.minStage && sk.minStage >= 3) || calcLv >= 20);
       const useS2 = !useS5 && !useS4 && !useS3 && ((sk.minStage && sk.minStage >= 2) || calcLv >= 10);
-      const baseKey = useS5 ? "crystals5" : useS4 ? "crystals4" : useS3 ? "crystals3" : useS2 ? "crystals2" : "crystals";
-      const currencyKey = clampedTier >= 2 ? `${baseKey}_l${clampedTier}` : baseKey;
-      const currencyLabel = getStoneDisplayName(currencyKey);
+      const currencyKey = "crystals";
+      const currencyLabel = "星晶";
+      const stageTierMult = useS5 ? 10000 : useS4 ? 1000 : useS3 ? 100 : useS2 ? 10 : 1;
       const s5Steps = (sk.minStage && sk.minStage >= 5) ? calcLv : Math.max(0, calcLv - 40);
       const s4Steps = (sk.minStage && sk.minStage >= 4) ? calcLv : Math.max(0, calcLv - 30);
       const s3Steps = (sk.minStage && sk.minStage >= 3) ? calcLv : Math.max(0, calcLv - 20);
       const s2Steps = (sk.minStage && sk.minStage >= 2) ? calcLv : Math.max(0, calcLv - 10);
-      let cost = useS5
-        ? Math.round(sk.baseCost * 50 * Math.pow(1.14, s5Steps) + s5Steps * 32)
+      let baseCostVal = useS5
+        ? (sk.baseCost * 50 * Math.pow(1.14, s5Steps) + s5Steps * 32)
         : useS4
-        ? Math.round(sk.baseCost * 45 * Math.pow(1.26, s4Steps) + s4Steps * 28)
+        ? (sk.baseCost * 45 * Math.pow(1.26, s4Steps) + s4Steps * 28)
         : useS3
-        ? Math.round(sk.baseCost * 40 * Math.pow(1.26, s3Steps) + s3Steps * 25)
+        ? (sk.baseCost * 40 * Math.pow(1.26, s3Steps) + s3Steps * 25)
         : useS2
-        ? Math.round(sk.baseCost * 35 * Math.pow(1.26, s2Steps) + s2Steps * 22)
-        : Math.round(sk.baseCost * 45 * Math.pow(1.22, calcLv) + calcLv * 20);
+        ? (sk.baseCost * 35 * Math.pow(1.26, s2Steps) + s2Steps * 22)
+        : (sk.baseCost * 45 * Math.pow(1.22, calcLv) + calcLv * 20);
+      let cost = Math.round(baseCostVal * 10 * stageTierMult);
       if (clampedTier >= 2) cost = Math.round(cost * Math.pow(35, clampedTier - 1));
       return { currencyKey, currencyLabel, cost, useS2, useS3, isLoop2Tier, isLoop3Tier, isLoop4Tier, isLoop5Tier, loopTier: clampedTier };
     }
@@ -4131,17 +4120,9 @@
       if (activeMeetGirl === "valeria" && !valUnlocked) activeMeetGirl = "clarice";
       if (activeMeetGirl === "scarlet" && !scaUnlocked) activeMeetGirl = "clarice";
 
-      const k1 = getActiveStoneKey("crystals"), k2 = getActiveStoneKey("crystals2"), k3 = getActiveStoneKey("crystals3"), k4 = getActiveStoneKey("crystals4"), k5 = getActiveStoneKey("crystals5");
-      document.getElementById("campGoldVal").textContent = formatJpNum(game[k1] || 0);
-      document.getElementById("campGold2Val").textContent = formatJpNum(game[k2] || 0);
-      const cg3 = document.getElementById("campGold3Val"); if (cg3) cg3.textContent = formatJpNum(game[k3] || 0);
-      const cg4 = document.getElementById("campGold4Val"); if (cg4) cg4.textContent = formatJpNum(game[k4] || 0);
-      const cg5 = document.getElementById("campGold5Val"); if (cg5) cg5.textContent = formatJpNum(game[k5] || 0);
-      const l1 = document.getElementById("campGoldLbl"); if (l1) l1.textContent = `${getStoneDisplayName(k1)}(S1)`;
-      const l2 = document.getElementById("campGold2Lbl"); if (l2) l2.textContent = `${getStoneDisplayName(k2)}(S2)`;
-      const l3 = document.getElementById("campGold3Lbl"); if (l3) l3.textContent = `${getStoneDisplayName(k3)}(S3)`;
-      const l4 = document.getElementById("campGold4Lbl"); if (l4) l4.textContent = `${getStoneDisplayName(k4)}(S4)`;
-      const l5 = document.getElementById("campGold5Lbl"); if (l5) l5.textContent = `${getStoneDisplayName(k5)}(S5)`;
+      const k1 = "crystals", k2 = "crystals", k3 = "crystals", k4 = "crystals", k5 = "crystals";
+      const cg1 = document.getElementById("campGoldVal"); if (cg1) cg1.textContent = formatJpNum(game.crystals || 0);
+      const l1 = document.getElementById("campGoldLbl"); if (l1) l1.textContent = "星晶";
       document.getElementById("campSpVal").textContent = formatJpNum(game.sp || 0);
       document.getElementById("campApVal").textContent = formatJpNum(game.ap || 0);
       const curMeetExp = activeMeetGirl === "celestia" ? (game.celestia ? (game.celestia.bondExp || 0) : 0)
@@ -4299,8 +4280,8 @@
         activeMeetGirl = "clarice";
         exprOverride = "explain";
         if (speakerBadge) speakerBadge.textContent = "クラリス";
-        if (moodEl) moodEl.textContent = "新通貨「紅蓮晶」を解説中！";
-        if (greetEl) greetEl.textContent = "「あっ、詠唱士！『紅蓮晶』が手に入ったんだね！ ステージが変わると手に入る通貨も変わるんだよ。より強いスキルは別の通貨が必要になる場合があるし、前の通貨（星晶100個→紅蓮晶1個）から換金もできるから、うまく使ってねっ！」";
+        if (moodEl) moodEl.textContent = "星晶（統一通貨）を解説中！";
+        if (greetEl) greetEl.textContent = "「あっ、詠唱士！ステージが上がると、手に入る『星晶』の量がぐんと増えるんだよっ！スキル強化は全部『星晶』だけでできるから、ガンガン進めて強くなろうね！」";
         saveAll();
       } else if (activeMeetGirl === "celestia" && celUnlocked) {
         if (speakerBadge) { speakerBadge.textContent = "セレスティア"; speakerBadge.className = "px-3 py-0.5 rounded-full bg-gradient-to-r from-purple-600 to-indigo-500 text-white text-xs font-extrabold tracking-wide shadow"; }
@@ -7146,11 +7127,7 @@
         const rCount = (game.rings || []).length;
         resHud.innerHTML = `
           <div class="flex flex-wrap items-center gap-3">
-            <span class="font-bold text-amber-300 tabular-nums">💎 ${getStoneDisplayName(getActiveStoneKey("crystals"))}: ${formatJpNum(game[getActiveStoneKey("crystals")] || 0)}${gC1 > 0 ? ` <span class="text-emerald-300 text-[10px]">(+${formatJpNum(gC1)})</span>` : ""}</span>
-            ${showC2 ? `<span class="font-bold text-rose-300 tabular-nums">🔥 ${getStoneDisplayName(getActiveStoneKey("crystals2"))}: ${formatJpNum(game[getActiveStoneKey("crystals2")] || 0)}${gC2 > 0 ? ` <span class="text-emerald-300 text-[10px]">(+${formatJpNum(gC2)})</span>` : ""}</span>` : ""}
-            ${showC3 ? `<span class="font-bold text-cyan-300 tabular-nums">🌊 ${getStoneDisplayName(getActiveStoneKey("crystals3"))}: ${formatJpNum(game[getActiveStoneKey("crystals3")] || 0)}${gC3 > 0 ? ` <span class="text-emerald-300 text-[10px]">(+${formatJpNum(gC3)})</span>` : ""}</span>` : ""}
-            ${showC4 ? `<span class="font-bold text-yellow-300 tabular-nums">⚡ ${getStoneDisplayName(getActiveStoneKey("crystals4"))}: ${formatJpNum(game[getActiveStoneKey("crystals4")] || 0)}${gC4 > 0 ? ` <span class="text-emerald-300 text-[10px]">(+${formatJpNum(gC4)})</span>` : ""}</span>` : ""}
-            ${showC5 ? `<span class="font-bold text-purple-300 tabular-nums">😈 ${getStoneDisplayName(getActiveStoneKey("crystals5"))}: ${formatJpNum(game[getActiveStoneKey("crystals5")] || 0)}${gC5 > 0 ? ` <span class="text-emerald-300 text-[10px]">(+${formatJpNum(gC5)})</span>` : ""}</span>` : ""}
+            <span class="font-bold text-amber-300 tabular-nums">💎 星晶: ${formatJpNum(game.crystals || 0)}${gC1 > 0 ? ` <span class="text-emerald-300 text-[10px]">(+${formatJpNum(gC1)})</span>` : ""}</span>
             <span class="font-bold text-sky-300 tabular-nums">✨ SP: ${game.sp || 0}${gSp > 0 ? ` <span class="text-emerald-300 text-[10px]">(+${gSp})</span>` : ""}</span>
           </div>
           <div class="flex flex-wrap items-center gap-3 text-slate-200">
@@ -7413,22 +7390,10 @@
         } else if (eq) {
           addGridLog(`🧰 ${isRare ? "豪華な" : ""}宝箱を開封！装備「${eq.name}」を獲得！`);
         }
-      } else if (game.stage >= 5) {
-        const crys5 = gainStones((isRare ? 12 : 6) + Math.floor(Math.random() * 6), true, "crystals5");
-        addGridLog(`🧰 ${isRare ? "豪華な" : ""}宝箱を開封！魔界晶 +${crys5} を獲得！`);
-      } else if (game.stage >= 4) {
-        const crys4 = gainStones((isRare ? 12 : 6) + Math.floor(Math.random() * 6), true, "crystals4");
-        addGridLog(`🧰 ${isRare ? "豪華な" : ""}宝箱を開封！雷鳴晶 +${crys4} を獲得！`);
-      } else if (game.stage >= 3) {
-        const crys3 = gainStones((isRare ? 12 : 6) + Math.floor(Math.random() * 6), true, "crystals3");
-        addGridLog(`🧰 ${isRare ? "豪華な" : ""}宝箱を開封！蒼海晶 +${crys3} を獲得！`);
-      } else if (game.stage >= 2) {
-        const crys2 = gainStones((isRare ? 12 : 6) + Math.floor(Math.random() * 6), true, "crystals2");
-        addGridLog(`🧰 ${isRare ? "豪華な" : ""}宝箱を開封！紅蓮晶 +${crys2} を獲得！`);
       } else {
         const crysBase = (isRare ? 90 : 45) + game.stage * (isRare ? 35 : 25);
         const crys = gainStones(crysBase);
-        addGridLog(`🧰 ${isRare ? "豪華な" : ""}宝箱を開封！星晶 +${crys} を獲得！`);
+        addGridLog(`🧰 ${isRare ? "豪華な" : ""}宝箱を開封！星晶 +${formatJpNum(crys)} を獲得！`);
       }
       playBattleSfx("victory");
       saveAll();
@@ -8594,9 +8559,9 @@
                   if (!isBerserkCel) game.celestia.mp = Math.max(0, game.celestia.mp - spellMpCost);
                   const shots = 1 + cLv("c_multi_cast");
                   const buffMult = 1 + (gridState.celestiaBuffTurns > 0 ? (gridState.celestiaAtkBuff || 0) : 0);
-                  for (let s = 0; s < shots; s++) {
-                    const curAlive = gridState.enemies.filter((e) => e.hp > 0 && (isBerserkCel || !e.reflectMagic) && manhattan(am, e) <= mCastRange);
-                    if (curAlive.length === 0) break;
+                  // Condense all multi-cast hits into a single burst per target
+                  const curAlive = gridState.enemies.filter((e) => e.hp > 0 && (isBerserkCel || !e.reflectMagic) && manhattan(am, e) <= mCastRange);
+                  if (curAlive.length > 0) {
                     // Pick target that maximizes AoE hits (prioritizing reflectPhys targets, tie-break: nearest)
                     const tgt = curAlive.slice().sort((a, b) => {
                       const ca = aoeR > 0 ? gridState.enemies.filter((e) => e.hp > 0 && (isBerserkCel || !e.reflectMagic) && manhattan(a, e) <= aoeR).length : 1;
@@ -8626,13 +8591,15 @@
                           }
                         }
                       }
-                      if (feverLv > 0 && s === 0) addGridLog(`🔥 炎上フィーバー(Lv.${feverLv})！着弾床が${burnTurns}ターンの炎に包まれた！`);
+                      if (feverLv > 0) addGridLog(`🔥 炎上フィーバー(Lv.${feverLv})！着弾床が${burnTurns}ターンの炎に包まれた！`);
                     }
+                    const condenseTag = shots > 1 ? ` [×${shots}凝縮]` : "";
                     hitList.forEach((hEn) => {
                       const bossM = hEn.isBoss ? (0.09 * (1 + cLv("c_boss_pierce") * 0.06 + cLv("c_abyss_overload") * 0.08)) : 1.0;
                       const magRes = hEn.magRes || 1.0;
                       const tWeakM = (elemPick.elem === "thunder" && hEn.thunderWeak) ? (hEn.isBoss ? 1.15 : 1.9) : 1.0;
-                      let mDmg = Math.max(1, Math.round(st.cAtk * 1.45 * elemPick.mult * buffMult * bossM * magRes * tWeakM * (1 + (hEn.defDebuff || 0))));
+                      const baseDmg = Math.max(1, Math.round(st.cAtk * 1.45 * elemPick.mult * buffMult * bossM * magRes * tWeakM * (1 + (hEn.defDebuff || 0))));
+                      let mDmg = baseDmg * shots;
                       const tx = hEn.x * TILE_PX + TILE_PX / 2, ty = hEn.y * TILE_PX + TILE_PX / 2;
                       if (hEn.reflectMagic) {
                         const refDmg = Math.max(1, Math.round(mDmg * 0.45));
@@ -8647,7 +8614,7 @@
                       if (elemPick.elem === "fire" && cLv("c_fire_burst") > 0 && Math.random() * 100 < Math.min(75, cLv("c_fire_burst") * 10)) {
                         const bDmg = Math.max(1, Math.round(mDmg * 0.45));
                         mDmg += bDmg;
-                        burstText = ` [🔥爆炎+${bDmg}]`;
+                        burstText = ` [🔥爆炎+${formatJpNum(bDmg)}]`;
                         spawnFieldSparks(tx, ty, "#fb923c", 22);
                       }
                       hEn.hp = Math.max(0, hEn.hp - mDmg);
@@ -8670,7 +8637,7 @@
                       }
                       spawnFieldSparks(tx, ty, elemPick.color, 30);
                       spawnFieldDamagePopup(hEn.x, hEn.y, mDmg);
-                      addGridLog(`🌟 セレスティアの${elemPick.label}${aoeR > 0 ? "[範囲]" : ""}！${hEn.name} に ${formatJpNum(mDmg)} ダメージ！${hEn.isBoss ? " [抗魔結界]" : ""}${burstText}`);
+                      addGridLog(`🌟 セレスティアの${elemPick.label}${aoeR > 0 ? "[範囲]" : ""}${condenseTag}！${hEn.name} に ${formatJpNum(mDmg)} ダメージ！${hEn.isBoss ? " [抗魔結界]" : ""}${burstText}`);
                     });
 
                     // Berserk splash onto allies if they are inside the blast radius around tgt
@@ -8686,44 +8653,44 @@
                         addGridLog(`🛡️ ヴァレリアが暴走セレスティアの爆風を率先して引き受けた！（被ダメ ${vd}）`);
                         if (game.valeria.hp <= 0) { game.valeria.down = true; addGridLog("💀 ヴァレリアが暴走魔法を庇ってダウンした！"); }
                       } else {
-                      if (manhattan(tgt, gridState.player) <= aoeR) {
-                        const pMdefRed = 1 - Math.min(0.75, pLv("p_mdef") * 0.025);
-                        const pd = Math.max(1, Math.round(splashDmg * pMdefRed));
-                        game.player.hp = Math.max(0, game.player.hp - pd);
-                        spawnFieldDamagePopup(gridState.player.x, gridState.player.y, pd);
-                        addGridLog(`💥 暴走魔法の爆風に詠唱士が巻き込まれた！詠唱士に ${formatJpNum(pd)} ダメージ！`);
-                        if (game.player.hp <= 0) { triggerPlayerRetreat(); return; }
-                      }
-                      if (!game.heroine.down && game.heroine.hp > 0 && manhattan(tgt, gridState.heroine) <= aoeR) {
-                        const hd = Math.max(1, Math.round(splashDmg * 0.8));
-                        game.heroine.hp = Math.max(0, game.heroine.hp - hd);
-                        spawnFieldDamagePopup(gridState.heroine.x, gridState.heroine.y, hd);
-                        addGridLog(`💥 暴走魔法の爆風にクラリスが巻き込まれた！クラリスに ${formatJpNum(hd)} ダメージ！`);
-                      }
+                        if (manhattan(tgt, gridState.player) <= aoeR) {
+                          const pMdefRed = 1 - Math.min(0.75, pLv("p_mdef") * 0.025);
+                          const pd = Math.max(1, Math.round(splashDmg * pMdefRed));
+                          game.player.hp = Math.max(0, game.player.hp - pd);
+                          spawnFieldDamagePopup(gridState.player.x, gridState.player.y, pd);
+                          addGridLog(`💥 暴走魔法の爆風に詠唱士が巻き込まれた！詠唱士に ${formatJpNum(pd)} ダメージ！`);
+                          if (game.player.hp <= 0) { triggerPlayerRetreat(); return; }
+                        }
+                        if (!game.heroine.down && game.heroine.hp > 0 && manhattan(tgt, gridState.heroine) <= aoeR) {
+                          const hd = Math.max(1, Math.round(splashDmg * 0.8));
+                          game.heroine.hp = Math.max(0, game.heroine.hp - hd);
+                          spawnFieldDamagePopup(gridState.heroine.x, gridState.heroine.y, hd);
+                          addGridLog(`💥 暴走魔法の爆風にクラリスが巻き込まれた！クラリスに ${formatJpNum(hd)} ダメージ！`);
+                        }
                       }
                     }
 
-                    // Thunder chain proc
+                    // Thunder chain proc (condensed)
                     if (turnElemPick.elem === "thunder" && cLv("c_thunder_chain") > 0 && Math.random() * 100 < Math.min(70, cLv("c_thunder_chain") * 9)) {
                       const chainPool = gridState.enemies.filter((e) => e.hp > 0 && (isBerserkCel || !e.reflectMagic) && e !== tgt && manhattan(tgt, e) <= 4);
                       if (chainPool.length > 0) {
                         const cEn = chainPool[Math.floor(Math.random() * chainPool.length)];
                         const cBossM = cEn.isBoss ? (0.03 * (1 + cLv("c_boss_pierce") * 0.04 + cLv("c_abyss_overload") * 0.05)) : 1.0;
-                        const cDmg = Math.max(1, Math.round(st.cAtk * 0.65 * buffMult * cBossM * (cEn.magRes || 1.0)));
+                        const cDmg = Math.max(1, Math.round(st.cAtk * 0.65 * buffMult * cBossM * (cEn.magRes || 1.0))) * shots;
                         cEn.hp = Math.max(0, cEn.hp - cDmg);
                         if (cEn.hp === 0) handleFieldEnemyDefeated(cEn, "セレスティアの紫電連鎖");
                         const cx = cEn.x * TILE_PX + TILE_PX / 2, cy = cEn.y * TILE_PX + TILE_PX / 2;
                         gridState.fieldFx.push({ type: "ring", x: cx, y: cy, color: "#facc15", maxR: 40, life: 18, maxLife: 18 });
                         spawnFieldSparks(cx, cy, "#facc15", 24);
                         spawnFieldDamagePopup(cEn.x, cEn.y, cDmg);
-                        addGridLog(`⚡ 紫電の連鎖！${cEn.name} にも ${formatJpNum(cDmg)} ダメージ！`);
+                        addGridLog(`⚡ 紫電の連鎖${condenseTag}！${cEn.name} にも ${formatJpNum(cDmg)} ダメージ！`);
                       }
                     }
 
                     gridState.shake = Math.max(gridState.shake || 0, 11);
                     playBattleSfx("crit");
 
-                    // Berserk HP 1/3 per cast, collapse on 4th shot
+                    // Berserk HP 1/3 per cast, collapse on 4th cast
                     if (isBerserkCel) {
                       game.celestia.berserkShots = (game.celestia.berserkShots || 0) + 1;
                       if (game.celestia.berserkShots >= 4) {
@@ -8731,13 +8698,10 @@
                         game.celestia.down = true;
                         game.celestia.isBerserk = false;
                         game.celestia.berserkShots = 0;
-                        addGridLog("💀 セレスティアは暴走詠唱（4発目）の反動で力尽き、ダウンした！");
-                        renderGrid();
-                        await sleepMs(220);
-                        break;
+                        addGridLog("💀 セレスティアは暴走詠唱（4回目）の反動で力尽き、ダウンした！");
                       } else {
                         game.celestia.hp = Math.max(1, Math.floor(game.celestia.hp / 3));
-                        addGridLog(`💢 セレスティア暴走反動（${game.celestia.berserkShots}/4発目）：HPが1/3（${game.celestia.hp}）に激減！`);
+                        addGridLog(`💢 セレスティア暴走反動（${game.celestia.berserkShots}/4回目）：HPが1/3（${game.celestia.hp}）に激減！`);
                       }
                     }
                     renderGrid();
@@ -9525,8 +9489,8 @@
       updateAutoTestBtn();
       saveAll();
 
-      const lootMsg = (lostCrys > 0 || lostCrys2 > 0 || lostCrys3 > 0 || lostCrys4 > 0 || lostSp > 0 || lostEquipCount > 0)
-        ? `<p class="text-amber-300 font-bold">・今回の探索戦利品を全没収（星晶 -${lostCrys} / 紅蓮晶 -${lostCrys2} / 蒼海晶 -${lostCrys3} / 雷鳴晶 -${lostCrys4} / SP -${lostSp} / 装備 -${lostEquipCount}個）※APは没収されません</p>`
+      const lootMsg = (lostCrys > 0 || lostSp > 0 || lostEquipCount > 0)
+        ? `<p class="text-amber-300 font-bold">・今回の探索戦利品を全没収（星晶 -${formatJpNum(lostCrys)} / SP -${formatJpNum(lostSp)} / 装備 -${lostEquipCount}個）※APは没収されません</p>`
         : `<p class="text-slate-300">・今回の探索戦利品（未獲得のため没収なし / APは保持）</p>`;
       const bondMsg = bondLoss > 0
         ? `絆EXP -${bondLoss}${newBondLv < prevBondLv ? `（絆Lv.${prevBondLv} → Lv.${newBondLv}）` : ""}`
@@ -9557,27 +9521,11 @@
         const gainedSp = calcSpGain(getBaseAreaSp(game.stage, game.area));
         game.sp += gainedSp;
         let rewardHtml = "";
-        if (game.stage >= 5) {
-          const crys5 = gainStones(Math.round((8 + game.area * 5) * wisMult), true, "crystals5");
-          if (typeof sortieLoot !== "undefined") { sortieLoot.sp += gainedSp; }
-          rewardHtml = `<p class="text-purple-300 font-bold">${getStoneDisplayName(getActiveStoneKey("crystals5"))} +${formatJpNum(crys5)} / SP +${formatJpNum(gainedSp)} / AP +1</p>`;
-        } else if (game.stage >= 4) {
-          const crys4 = gainStones(Math.round((8 + game.area * 5) * wisMult), true, "crystals4");
-          if (typeof sortieLoot !== "undefined") { sortieLoot.sp += gainedSp; }
-          rewardHtml = `<p class="text-yellow-300 font-bold">${getStoneDisplayName(getActiveStoneKey("crystals4"))} +${formatJpNum(crys4)} / SP +${formatJpNum(gainedSp)} / AP +1</p>`;
-        } else if (game.stage >= 3) {
-          const crys3 = gainStones(Math.round((8 + game.area * 5) * wisMult), true, "crystals3");
-          if (typeof sortieLoot !== "undefined") { sortieLoot.sp += gainedSp; }
-          rewardHtml = `<p class="text-cyan-300 font-bold">${getStoneDisplayName(getActiveStoneKey("crystals3"))} +${formatJpNum(crys3)} / SP +${formatJpNum(gainedSp)} / AP +1</p>`;
-        } else if (game.stage >= 2) {
-          const crys2 = gainStones(Math.round((8 + game.area * 5) * wisMult), true, "crystals2");
-          if (typeof sortieLoot !== "undefined") { sortieLoot.sp += gainedSp; }
-          rewardHtml = `<p class="text-rose-300 font-bold">${getStoneDisplayName(getActiveStoneKey("crystals2"))} +${formatJpNum(crys2)} / SP +${formatJpNum(gainedSp)} / AP +1</p>`;
-        } else {
-          const crysBase = Math.round((40 + game.stage * 25 + game.area * 28) * (1 + pLv("wisdom_crys") * 0.2));
+        {
+          const crysBase = Math.round((40 + game.stage * 25 + game.area * 28) * wisMult);
           const crys = gainStones(crysBase);
           if (typeof sortieLoot !== "undefined") { sortieLoot.sp += gainedSp; }
-          rewardHtml = `<p class="text-amber-300 font-bold">${getStoneDisplayName(getActiveStoneKey("crystals"))} +${formatJpNum(crys)} / SP +${formatJpNum(gainedSp)} / AP +1</p>`;
+          rewardHtml = `<p class="text-amber-300 font-bold">星晶 +${formatJpNum(crys)} / SP +${formatJpNum(gainedSp)} / AP +1</p>`;
         }
         const curArea = game.area;
         if (curArea === 5 && game.stage >= game.maxStageUnlocked && game.maxStageUnlocked < 5) {
@@ -11320,22 +11268,10 @@
           const triumphMult = isTauntTriumph ? (1 + vLv("v_triumph") * 0.10) : 1.0;
           const triumphTag = isTauntTriumph ? ` [🏆聖盾凱旋+${vLv("v_triumph") * 10}%]` : "";
           let crysMsg = "";
-          if (game.stage >= 5) {
-            const crys5 = gainStones(Math.round((4 + game.area * 2) * (en.isBoss ? 3 : 1) * wisMult * calcStageCrystalsMult() * triumphMult), true, "crystals5");
-            crysMsg = `<p>${getStoneDisplayName(getActiveStoneKey("crystals5"))} +${formatJpNum(crys5)} 獲得！${triumphTag}</p>`;
-          } else if (game.stage >= 4) {
-            const crys4 = gainStones(Math.round((4 + game.area * 2) * (en.isBoss ? 3 : 1) * wisMult * calcStageCrystalsMult() * triumphMult), true, "crystals4");
-            crysMsg = `<p>${getStoneDisplayName(getActiveStoneKey("crystals4"))} +${formatJpNum(crys4)} 獲得！${triumphTag}</p>`;
-          } else if (game.stage >= 3) {
-            const crys3 = gainStones(Math.round((4 + game.area * 2) * (en.isBoss ? 3 : 1) * wisMult * calcStageCrystalsMult() * triumphMult), true, "crystals3");
-            crysMsg = `<p>${getStoneDisplayName(getActiveStoneKey("crystals3"))} +${formatJpNum(crys3)} 獲得！${triumphTag}</p>`;
-          } else if (game.stage >= 2) {
-            const crys2 = gainStones(Math.round((4 + game.area * 2) * (en.isBoss ? 3 : 1) * wisMult * calcStageCrystalsMult() * triumphMult), true, "crystals2");
-            crysMsg = `<p>${getStoneDisplayName(getActiveStoneKey("crystals2"))} +${formatJpNum(crys2)} 獲得！${triumphTag}</p>`;
-          } else {
-            const crysBase = Math.round((25 + game.stage * 18) * (1 + (game.area - 1) * 0.35) * (en.isBoss ? 2.5 : 1) * wisMult * triumphMult);
+          {
+            const crysBase = Math.round((25 + game.stage * 18) * (1 + (game.area - 1) * 0.35) * (en.isBoss ? 2.5 : 1) * wisMult * calcStageCrystalsMult() * triumphMult);
             const crys = gainStones(crysBase);
-            crysMsg = `<p>${getStoneDisplayName(getActiveStoneKey("crystals"))} +${formatJpNum(crys)} 獲得！${triumphTag}</p>`;
+            crysMsg = `<p>星晶 +${formatJpNum(crys)} 獲得！${triumphTag}</p>`;
           }
           const drop = grantRandomEquip(false, !!en.isBoss, false, isTauntTriumph ? vLv("v_triumph") * 0.01 : 0);
           const dropHtml = !drop ? `<p class="text-slate-400">装備ドロップなし</p>`
@@ -11906,11 +11842,7 @@
       const isDebug = !!(gridState && gridState.debugAutoUnlocked);
       if (isDebug) return { isDebug: true, key: "free", label: "無料", cost: 0 };
       const stg = game ? game.stage : 1;
-      if (stg >= 5) return { isDebug: false, key: "crystals5", label: "魔界晶", cost: 10 };
-      if (stg >= 4) return { isDebug: false, key: "crystals4", label: "雷鳴晶", cost: 10 };
-      if (stg >= 3) return { isDebug: false, key: "crystals3", label: "蒼海晶", cost: 10 };
-      if (stg >= 2) return { isDebug: false, key: "crystals2", label: "紅蓮晶", cost: 10 };
-      return { isDebug: false, key: "crystals", label: "星晶", cost: 50 };
+      return { isDebug: false, key: "crystals", label: "星晶", cost: 50 * getStageStoneMult(stg) };
     }
     function toggleAutoMode() {
       if (!autoTestMode) {
