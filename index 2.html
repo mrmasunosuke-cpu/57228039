@@ -334,6 +334,7 @@
                     <button id="crystalBoostBtn" type="button" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold">×1</button>
                     <button id="crystalBoost10Btn" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold">×10</button>
                     <button id="crystalBoost100Btn" type="button" class="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-[11px] font-bold">×100</button>
+                    <button id="crystalBoostMaxBtn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-bold">MAX</button>
                   </div>
                 </div>
                 <div id="crystalCostText" class="text-[11px] text-slate-300/90">50星晶で全体ステータスを底上げ</div>
@@ -1005,6 +1006,21 @@
     function saveReincState() {
       try { localStorage.setItem(REINC_SAVE_KEY, JSON.stringify(reincState)); } catch {}
     }
+    function resetReincState() {
+      reincState = {
+        reincCount: 0,
+        reincPts: 0,
+        totalReincPts: 0,
+        spBonus: 0,
+        autoBuyEnabled: true,
+        skills: {},
+        modesCleared: {},
+        modeDiffCleared: {},
+        modeToggles: {}
+      };
+      activeModeRun = null;
+      try { localStorage.removeItem(REINC_SAVE_KEY); } catch {}
+    }
     loadReincState();
 
     function rLv(id) { return (reincState && reincState.skills && reincState.skills[id]) || 0; }
@@ -1131,7 +1147,7 @@
         for (const pool of pools) {
           for (const sk of pool.list) {
             if (skipIds.has(sk.id)) continue;
-            if (pool.loopTier >= 2 && (sk.cat || "combat") === "utility") continue;
+            if (pool.loopTier >= 2 && ((sk.cat || "combat") === "utility" || LOOP1_ONLY_SKILL_IDS.has(sk.id))) continue;
             if (sk.loop2Only && !game.loop2Unlocked) continue;
             const lv = pool.map[sk.id] || 0;
             const effMax = getEffectiveSkillMaxLv(sk);
@@ -1179,7 +1195,7 @@
     }
     function getLoopStoneMult(lp) {
       const l = Math.max(1, Math.min(5, lp || (game && game.loop) || 1));
-      return Math.pow(35, l - 1);
+      return l >= 2 ? (Math.pow(35, l - 1) / 10) : 1;
     }
     function getActiveStoneKey(currencyKey = "crystals") {
       return "crystals";
@@ -2926,9 +2942,14 @@
     function getLoopPowerMult(lp) {
       return lp === 5 ? L5_SKILL_POWER_MULT : lp === 4 ? L4_SKILL_POWER_MULT : lp === 3 ? L3_SKILL_POWER_MULT : lp === 2 ? L2_SKILL_POWER_MULT : 1;
     }
+    const LOOP1_ONLY_SKILL_IDS = new Set([
+      "c_aoe_magic", "c_fire_fever", "c_range_plus",
+      "buff_aoe", "debuff_aoe", "range_plus", "link_range", "v_taunt_range"
+    ]);
     function calcCombinedSkillLv(prefix, id) {
       if (!game) return 0;
       const m1 = game[`${prefix}Skills`] || {};
+      if (LOOP1_ONLY_SKILL_IDS.has(id)) return (m1[id] || 0);
       const m2 = game[`${prefix}SkillsL2`] || {};
       const m3 = game[`${prefix}SkillsL3`] || {};
       const m4 = game[`${prefix}SkillsL4`] || {};
@@ -2957,8 +2978,11 @@
     function getLinkRange() { return Math.min(5, 1 + pLv("link_range")); }
     function getCelestiaCastRange() { return 4 + Math.floor(pLv("range_plus") / 2) + cLv("c_range_plus"); }
     function getStageMpCost(baseCost) {
-      const stg = (typeof game !== "undefined" && game && game.stage) ? game.stage : 1;
-      const mult = stg >= 5 ? 100 : stg === 4 ? 30 : stg === 3 ? 10 : stg === 2 ? 3 : 1;
+      const stg = Math.max(1, Math.min(5, (typeof game !== "undefined" && game && game.stage) ? game.stage : 1));
+      const lp = Math.max(1, Math.min(5, (typeof game !== "undefined" && game && game.loop) ? game.loop : 1));
+      const mult = lp >= 2
+        ? (100 * Math.pow(2, (lp - 2) * 5 + stg))
+        : (stg >= 5 ? 100 : stg === 4 ? 30 : stg === 3 ? 10 : stg === 2 ? 3 : 1);
       return Math.round(baseCost * mult);
     }
     function getValeriaTauntRange() { return 2 + ((game && game.vSkills && game.vSkills.v_taunt_range) || 0); }
@@ -3833,7 +3857,7 @@
         const { skills: allSkills, theme, stroke } = def;
         const levelsObj = loopTierView >= 2 ? def[`levelsObjL${loopTierView}`] : def.levelsObj;
         const prevLevelsObj = loopTierView >= 3 ? def[`levelsObjL${loopTierView - 1}`] : loopTierView === 2 ? def.levelsObj : null;
-        const skills = allSkills.filter(filterFn);
+        const skills = allSkills.filter((sk) => filterFn(sk) && (!isHigherLoop || !LOOP1_ONLY_SKILL_IDS.has(sk.id)));
         const map = new Map(skills.map((s) => [s.id, s]));
         const subIds = new Set(skills.map((s) => s.id));
         const curSum = skills.reduce((s, sk) => s + (levelsObj[sk.id] || 0), 0);
@@ -5810,7 +5834,7 @@
       if (game.loop >= 2) {
         const l2Step = (Math.max(1, game.stage) - 1) * 5 + (Math.max(1, areaNum) - 1);
         const l2Base = s45Mult * 12.0;
-        diffMult = l2Base * Math.pow(1.65, l2Step) * (areaNum === 5 ? 1.5 : 1.0) * 10.0;
+        diffMult = l2Base * Math.pow(1.65, l2Step) * (areaNum === 5 ? 1.5 : 1.0) * 100.0;
         if (game.loop >= 3) diffMult *= Math.pow(10.0, Math.min(5, game.loop) - 2);
       }
       if (activeModeRun) {
@@ -11721,10 +11745,53 @@
     }
 
     // ==================== EVENT WIRING ====================
-    document.getElementById("newGameBtn").addEventListener("click", () => { createNewGame(); enterCamp(); });
+    document.getElementById("newGameBtn").addEventListener("click", () => { resetReincState(); createNewGame(); enterCamp(); });
     document.getElementById("continueBtn").addEventListener("click", () => { if (game) enterCamp(); });
     document.getElementById("toTitleBtn").addEventListener("click", () => showScreen("title"));
     document.getElementById("stageSelect").addEventListener("change", (e) => { game.stage = Number(e.target.value); renderCamp(); });
+    function fullHealPartyForSortie() {
+      if (!game) return;
+      const st = typeof calcTotalStats === "function" ? calcTotalStats() : null;
+      if (game.player) {
+        const pMaxHp = (st && st.pMaxHp) || game.player.maxHp || 1;
+        const pMaxMp = (st && st.pMaxMp) || game.player.maxMp || 0;
+        game.player.hp = pMaxHp;
+        game.player.mp = pMaxMp;
+      }
+      if (game.heroine) {
+        const hMaxHp = (st && st.hMaxHp) || game.heroine.maxHp || 1;
+        const hMaxMp = (st && st.hMaxMp) || game.heroine.maxMp || 0;
+        game.heroine.hp = hMaxHp;
+        game.heroine.mp = hMaxMp;
+        game.heroine.down = false;
+        game.heroine.isBerserk = false;
+      }
+      if (game.celestia) {
+        const cMaxHp = (st && st.cMaxHp) || game.celestia.maxHp || 1;
+        const cMaxMp = (st && st.cMaxMp) || game.celestia.maxMp || 0;
+        game.celestia.hp = cMaxHp;
+        game.celestia.mp = cMaxMp;
+        game.celestia.down = false;
+        game.celestia.isBerserk = false;
+        game.celestia.berserkShots = 0;
+      }
+      if (game.valeria) {
+        const vMaxHp = (st && st.vMaxHp) || game.valeria.maxHp || 1;
+        const vMaxMp = (st && st.vMaxMp) || game.valeria.maxMp || 0;
+        game.valeria.hp = vMaxHp;
+        game.valeria.mp = vMaxMp;
+        game.valeria.down = false;
+        game.valeria.isBerserk = false;
+      }
+      if (game.scarlet) {
+        const sMaxHp = (st && st.sMaxHp) || game.scarlet.maxHp || 1;
+        const sMaxMp = (st && st.sMaxMp) || game.scarlet.maxMp || 0;
+        game.scarlet.hp = sMaxHp;
+        game.scarlet.mp = sMaxMp;
+        game.scarlet.down = false;
+        game.scarlet.isBerserk = false;
+      }
+    }
     const modeSortieBtnEl = document.getElementById("modeSortieBtn");
     if (modeSortieBtnEl) {
       modeSortieBtnEl.addEventListener("click", () => {
@@ -11735,12 +11802,14 @@
         if (!md) return;
         activeModeRun = { modeKey: mKey, stage: md.stage, girl: gKey, diff };
         game.stage = md.stage;
+        fullHealPartyForSortie();
         startGridStage(5);
       });
     }
     document.getElementById("sortieBtn").addEventListener("click", () => {
       activeModeRun = null;
       const opts = normalizeAutoOptions();
+      fullHealPartyForSortie();
       if (opts.rangeMode === "range") {
         const target = idxToStageArea(opts.startIdx);
         game.stage = target.stage;
@@ -11805,6 +11874,7 @@
     }
     function canUseAuto() {
       if (!game) return false;
+      if ((game.loop || 1) >= 2) return true;
       const key = `${game.stage}-${game.area}`;
       return !!((game.clearedAreas && game.clearedAreas[key]) || (gridState && gridState.debugAutoUnlocked) || rLv("r_starter_pack") >= 2);
     }
@@ -12792,18 +12862,33 @@
       enterCamp();
     });
 
+    function calcCrystalBoostTotalCost(startCount, n) {
+      if (n <= 0) return 0;
+      const a = 50 + startCount * 35;
+      return n * a + (35 * n * (n - 1)) / 2;
+    }
+    function calcCrystalBoostMaxCount(startCount, budget) {
+      const a = 50 + startCount * 35;
+      if (budget < a) return 0;
+      const b = 2 * a - 35;
+      let n = Math.floor((-b + Math.sqrt(b * b + 280 * budget)) / 70);
+      if (n < 0) n = 0;
+      while (n > 0 && calcCrystalBoostTotalCost(startCount, n) > budget) n--;
+      while (calcCrystalBoostTotalCost(startCount, n + 1) <= budget) n++;
+      return n;
+    }
     function doCrystalBoost(times) {
-      let done = 0;
-      for (let i = 0; i < times; i++) {
-        const cost = 50 + game.boostCount * 35;
-        if (game.crystals < cost) break;
-        game.crystals -= cost; game.boostCount += 1;
-        game.player.maxHp += 25; game.heroine.maxHp += 65; game.heroine.atk += 16;
-        if (game.celestia) { game.celestia.maxHp += 30; game.celestia.atk += 18; }
-        if (game.valeria) { game.valeria.maxHp += 75; game.valeria.atk += 10; game.valeria.def += 5; }
-        done++;
-      }
-      if (done === 0) { showInfoModal("星晶不足", `必要数: ${50 + game.boostCount * 35}`); return; }
+      const maxBuy = calcCrystalBoostMaxCount(game.boostCount, game.crystals);
+      const done = times === "max" ? maxBuy : Math.min(maxBuy, times);
+      if (done <= 0) { showInfoModal("星晶不足", `必要数: ${formatJpNum(50 + game.boostCount * 35)}`); return; }
+      const totalCost = calcCrystalBoostTotalCost(game.boostCount, done);
+      game.crystals = Math.max(0, game.crystals - totalCost);
+      game.boostCount += done;
+      game.player.maxHp += 25 * done;
+      game.heroine.maxHp += 65 * done;
+      game.heroine.atk += 16 * done;
+      if (game.celestia) { game.celestia.maxHp += 30 * done; game.celestia.atk += 18 * done; }
+      if (game.valeria) { game.valeria.maxHp += 75 * done; game.valeria.atk += 10 * done; game.valeria.def += 5 * done; }
       playBattleSfx("buff");
       saveAll();
       renderCamp("happy");
@@ -12811,6 +12896,7 @@
     document.getElementById("crystalBoostBtn").addEventListener("click", () => doCrystalBoost(1));
     document.getElementById("crystalBoost10Btn").addEventListener("click", () => doCrystalBoost(10));
     document.getElementById("crystalBoost100Btn").addEventListener("click", () => doCrystalBoost(100));
+    document.getElementById("crystalBoostMaxBtn").addEventListener("click", () => doCrystalBoost("max"));
 
     function applySynthesisRank(base) {
       if (base.plus >= 4) {
