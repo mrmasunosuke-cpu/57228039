@@ -333,6 +333,8 @@
                   <div class="flex gap-1">
                     <button id="crystalBoostBtn" type="button" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold">×1</button>
                     <button id="crystalBoost10Btn" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold">×10</button>
+                    <button id="crystalBoost100Btn" type="button" class="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-[11px] font-bold">×100</button>
+                    <button id="crystalBoostMaxBtn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-bold">MAX</button>
                   </div>
                 </div>
                 <div id="crystalCostText" class="text-[11px] text-slate-300/90">50星晶で全体ステータスを底上げ</div>
@@ -1178,7 +1180,7 @@
     }
     function getLoopStoneMult(lp) {
       const l = Math.max(1, Math.min(5, lp || (game && game.loop) || 1));
-      return Math.pow(35, l - 1);
+      return l >= 2 ? (Math.pow(35, l - 1) / 10) : 1;
     }
     function getActiveStoneKey(currencyKey = "crystals") {
       return "crystals";
@@ -5809,7 +5811,7 @@
       if (game.loop >= 2) {
         const l2Step = (Math.max(1, game.stage) - 1) * 5 + (Math.max(1, areaNum) - 1);
         const l2Base = s45Mult * 12.0;
-        diffMult = l2Base * Math.pow(1.65, l2Step) * (areaNum === 5 ? 1.5 : 1.0) * 10.0;
+        diffMult = l2Base * Math.pow(1.65, l2Step) * (areaNum === 5 ? 1.5 : 1.0) * 100.0;
         if (game.loop >= 3) diffMult *= Math.pow(10.0, Math.min(5, game.loop) - 2);
       }
       if (activeModeRun) {
@@ -12791,24 +12793,41 @@
       enterCamp();
     });
 
+    function calcCrystalBoostTotalCost(startCount, n) {
+      if (n <= 0) return 0;
+      const a = 50 + startCount * 35;
+      return n * a + (35 * n * (n - 1)) / 2;
+    }
+    function calcCrystalBoostMaxCount(startCount, budget) {
+      const a = 50 + startCount * 35;
+      if (budget < a) return 0;
+      const b = 2 * a - 35;
+      let n = Math.floor((-b + Math.sqrt(b * b + 280 * budget)) / 70);
+      if (n < 0) n = 0;
+      while (n > 0 && calcCrystalBoostTotalCost(startCount, n) > budget) n--;
+      while (calcCrystalBoostTotalCost(startCount, n + 1) <= budget) n++;
+      return n;
+    }
     function doCrystalBoost(times) {
-      let done = 0;
-      for (let i = 0; i < times; i++) {
-        const cost = 50 + game.boostCount * 35;
-        if (game.crystals < cost) break;
-        game.crystals -= cost; game.boostCount += 1;
-        game.player.maxHp += 25; game.heroine.maxHp += 65; game.heroine.atk += 16;
-        if (game.celestia) { game.celestia.maxHp += 30; game.celestia.atk += 18; }
-        if (game.valeria) { game.valeria.maxHp += 75; game.valeria.atk += 10; game.valeria.def += 5; }
-        done++;
-      }
-      if (done === 0) { showInfoModal("星晶不足", `必要数: ${50 + game.boostCount * 35}`); return; }
+      const maxBuy = calcCrystalBoostMaxCount(game.boostCount, game.crystals);
+      const done = times === "max" ? maxBuy : Math.min(maxBuy, times);
+      if (done <= 0) { showInfoModal("星晶不足", `必要数: ${formatJpNum(50 + game.boostCount * 35)}`); return; }
+      const totalCost = calcCrystalBoostTotalCost(game.boostCount, done);
+      game.crystals = Math.max(0, game.crystals - totalCost);
+      game.boostCount += done;
+      game.player.maxHp += 25 * done;
+      game.heroine.maxHp += 65 * done;
+      game.heroine.atk += 16 * done;
+      if (game.celestia) { game.celestia.maxHp += 30 * done; game.celestia.atk += 18 * done; }
+      if (game.valeria) { game.valeria.maxHp += 75 * done; game.valeria.atk += 10 * done; game.valeria.def += 5 * done; }
       playBattleSfx("buff");
       saveAll();
       renderCamp("happy");
     }
     document.getElementById("crystalBoostBtn").addEventListener("click", () => doCrystalBoost(1));
     document.getElementById("crystalBoost10Btn").addEventListener("click", () => doCrystalBoost(10));
+    document.getElementById("crystalBoost100Btn").addEventListener("click", () => doCrystalBoost(100));
+    document.getElementById("crystalBoostMaxBtn").addEventListener("click", () => doCrystalBoost("max"));
 
     function applySynthesisRank(base) {
       if (base.plus >= 4) {
